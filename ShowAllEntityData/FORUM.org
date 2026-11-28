@@ -264,9 +264,9 @@ settings you care about instead. (If you do want a clean slate, press
 * Fixed the "Artists with collaboration relationships" report's main column rendering empty.
 * Minor: the video icon is centered in its cell again.
 
-## Changes since last version (9.99.1167 -> 9.99.1623)
+## Changes since last version (9.99.1167 -> 9.99.1706)
 
-This is a big one: about seven weeks of work and over 450 changes to
+This is a big one: about two months of work and over 530 changes to
 SAED, short for ShowAllEntityData, the script that turns MusicBrainz's paged
 lists into one table you can filter and sort.
 
@@ -277,16 +277,17 @@ lists into one table you can filter and sort.
 * **A preview for almost every link**: rest the pointer on a link for a card, press Space for a window you can browse in.
 * **The script on other sites**: **Discogs**, **setlist.fm** and the **Internet Archive** (archive.org), which many MusicBrainz editors use every day, and for die-hard Bruce Springsteen fans springsteenlyrics.com, Brucebase, jungleland.it and brucespringsteen.it.
 * **Pictures everywhere**: a full-screen artwork viewer, and cover art, scans and photos with cards and galleries on every supported page.
-* **Working with majkinetor's userscripts** (String Theory, Event Horizon, ISRC Scout): a shared MusicBrainz request budget, and no more clashing keys.
+* **Working with majkinetor's userscripts** (String Theory, Event Horizon, ISRC Scout and more): a shared MusicBrainz request budget, and no more clashing keys or players.
 * **The sidebar, reorganised**: remembered sections, links grouped by kind, and the sidebar's facts next to the page's data.
 * **Relationships as tables**: lists of relationships become tables you can filter and sort, on almost every kind of page.
-* **⚠️ WARNING / ❌ ERROR menus**: the page tells you what is wrong with its data.
+* **⚠️ WARNING / ❌ ERROR menus**: the page tells you what is wrong with its data, and one click shows only those rows.
 * **YouTube in place**: videos play where they are listed.
 * **Editing history in a window**: an entity's or editor's edits, open edits and ready-made edit searches, without leaving the page.
+* **The tables or the original page**: switch back to MusicBrainz's own page and return to your tables, as often as you like, without a reload.
 
 ### Your settings and this update
 
-**You don't have to do anything.** This release adds 216 settings, all
+**You don't have to do anything.** This release adds 284 settings, all
 arriving at their defaults, and removes 6. ⚙️ Settings gains fifteen
 sections: ⚠️ FINDINGS, 🎫 EVENT PAGE, 🔗 RELATIONSHIP SECTIONS, 🎼 RECORDING OF
 COLUMN, three for the previews (🔎 LINK PREVIEWS ON MUSICBRAINZ, 🔎 EXTERNAL
@@ -317,19 +318,29 @@ checkbox away: the link previews (🔎 sections; "Show every preview on a plain
 hover (without Ctrl)" turns plain-hover cards off), the ⚠️ WARNING / ❌ ERROR
 menus and their cell tints (⚠️ FINDINGS), Sticky Page Headers and Sticky
 Filter Bars (📌 TABLE STICKINESS), the sidebar additions and "Entity pictures
-from its links" (⭲ COLLABSABLE SIDEBAR), YouTube in place and its still frames
-(🔎 EXTERNAL LINK PREVIEWS), and **every other site**. The other sites' switches
-act only on those sites: nothing changes on MusicBrainz either way. Phones and
-tablets have their own switches ("… on touch devices"), which are off.
+from its links" (⭲ COLLABSABLE SIDEBAR), "Re-check older kept relationships in
+the background" (🔗 RELATIONSHIPS COLUMN), YouTube in place and its still
+frames (🔎 EXTERNAL LINK PREVIEWS), "Read the Brucebase feed on MusicBrainz too
+(events and works)" (📚 BRUCEBASE), and **every other site**. The other sites'
+switches act only on those sites: nothing changes on MusicBrainz either way.
+Phones and tablets have their own switches ("… on touch devices"), which are
+off.
 
 **About requests and privacy**: previews ask MusicBrainz (or the linked site)
 for data, at MusicBrainz's pace of about one request a second, and keep the
 answers in your browser. A site never contacted before is asked only when you
-press Space, never on a mere hover. Requests to other sites are sent without
-your cookies, with three exceptions, each made only when you open a window: a
-Discogs release's image editor is read with your Discogs login, a MusicBrainz
-page's history opened from another site with your MusicBrainz login, and
-setlist.fm's search pages with your setlist.fm cookies.
+press Space or a button, never on a mere hover. Three of them are new kinds
+of request worth knowing about:
+
+* the Relationships column re-checks answers it has kept for more than a week, in the background, at most 100 a page and one a second;
+* an area's window asks Wikidata for its map, flag and coat of arms, and on the other sites a window's country flags come from flagcdn.com;
+* the Brucebase checks read one small file from GitHub (the "Brucebase feed"), at most once a day, when you press a button on Brucebase or on a MusicBrainz event or work list or page.
+
+Requests to other sites are sent without your cookies, with three exceptions,
+each made only when you open a window: a Discogs release's image editor is
+read with your Discogs login, a MusicBrainz page's history opened from another
+site with your MusicBrainz login, and setlist.fm's search pages with your
+setlist.fm cookies.
 
 **Two optional keys worth storing**, both in ⚙️ Settings → 🔎 EXTERNAL LINK
 PREVIEWS. Each is free and takes a minute to get:
@@ -341,9 +352,11 @@ Both are sent only to their own site (api.discogs.com, api.setlist.fm), shown
 as dots in the dialog, never written to a saved configuration file, and left
 as they are when you load one.
 
-Settings with a fixed set of choices are now rows of buttons. They need the
-current VZ_MBLibrary library; with an older copy they show as text boxes, as
-before, and work the same.
+**The library comes along.** Settings with a fixed set of choices are now rows
+of buttons, and the new 🧾 Activity log has its own window; both come from the
+current VZ_MBLibrary, published together with this release. With an older
+copy, those settings show as text boxes, as before, and the Activity log is
+simply not in the menu; everything else works the same.
 
 ### New: the ☰ SAED menu
 
@@ -364,33 +377,39 @@ before, and work the same.
 
 * **Rest on a link, get a card**: a release (cover, format, label, first tracks), an artist, a work, an event, an editor, an edit, a tag, a collection, a genre, a documentation page, and links to other sites with their status ("page gone", "moved"). Wikipedia, Wikidata, Discogs, setlist.fm and archive.org get their own rich cards.
 * **Press Space to pin it into a window** you can move and resize: whole lists with "Load more" (a work's recordings, an artist's release groups, a tag's entities), each with a filter, chips and sorting. A link inside opens in the same window, the title bar shows the path, and Back goes back.
+* **Pictures in the windows**: an area's window shows its map with its flag, its coat of arms and seal; an instrument's shows MusicBrainz's own drawing of it; a series' its picture. An area's window names its whole line ("Long Branch, New Jersey, United States").
+* **Fast, even when it is old**: a card you saw yesterday shows at once, marked "checking…", while MusicBrainz is asked again in the background, and repaints only if something changed.
 [SCREENSHOT: V3 — a pinned window after following links from a release group to a release]
 
 ### New: Discogs, setlist.fm, the Internet Archive — and the Springsteen sites
 
 The same tables, filters, sorting and previews now work on other sites. Each
-site has its own section in ⚙️ Settings.
+site has its own section in ⚙️ Settings. After a press only the table shows;
+☰ SAED → View → "📄 Show the original page" brings the site's own page back.
 
-* **Discogs**: a master's versions, an artist's discography, a label's releases, a search's results, a user's collection, wantlist and submissions, a seller's shop, all as tables, and a release or master in a MusicBrainz-style "Tracks" view. With murdos' ["Import Discogs releases to MusicBrainz"](https://raw.githubusercontent.com/murdos/musicbrainz-userscripts/master/discogs_importer.user.js) installed, a MusicBrainz column shows which rows are already in MusicBrainz. Store your Discogs token (see *Two optional keys* above) and everything Discogs loads more than twice as fast.
+* **Discogs**: a master's versions, an artist's discography, a label's releases, a search's results, a user's collection, wantlist and submissions, a seller's shop, all as tables, and a release or master in a MusicBrainz-style "Tracks" view. With murdos' ["Import Discogs releases to MusicBrainz"](https://raw.githubusercontent.com/murdos/musicbrainz-userscripts/master/discogs_importer.user.js) installed, a MusicBrainz column shows which rows are already in MusicBrainz, and 🔎 looks for the others by their barcode, offering a matching MusicBrainz release as a candidate (≈) you can check and link yourself. Store your Discogs token (see *Two optional keys* above) and everything Discogs loads more than twice as fast.
 [SCREENSHOT: V4a — a Discogs master in its Tracks view]
 * **setlist.fm**: a venue's or an artist's setlists, a search, a festival as one table with dates, tours, set times and songs; a setlist page as tables per set. No key is needed for these tables; store your free setlist.fm API key (see *Two optional keys* above) and every setlist link in them, and on MusicBrainz, gets a full card and window.
 [SCREENSHOT: V4b — a setlist.fm venue's setlists as one table]
 * **Internet Archive**: a search becomes one table of items (date, venue, source, views, collections), and an item page gets "Tracks", a table per disc with ▶ to play each song in archive.org's own player.
 [SCREENSHOT: V4c — an archive.org item in its Tracks view]
 * **For Bruce Springsteen fans**: springsteenlyrics.com's collection, bootleg and lyrics lists, item and song pages (lyrics compared with the album version); Brucebase's song list, year pages (with each show's MusicBrainz event), and its show, song, venue, person, release, bootleg and statistics pages; jungleland.it's artwork list and brucespringsteen.it's record database. Titles are written the MusicBrainz way ("Born in the U.S.A."), with a switch to keep the sites' own spelling.
-[SCREENSHOT: V4e — a Brucebase year page as one table]
+* **Brucebase, checked**: the checks BruceParser runs over the whole wiki now show on the pages themselves --- a year page's entries against their own event pages (names, anchors, venues, setlists), a page's tags against what the page calls for, and, from BruceParser's daily feed, the problems only a full read of the wiki can see. On MusicBrainz, the same feed marks events and works whose Brucebase link is doubtful, with the likely right entry in the card.
+[SCREENSHOT: V4e — a Brucebase year page as one table, with its ❌ marks]
 
 ### New: the artwork viewer, and pictures everywhere
 
 * **A full-screen viewer** behind every picture: ← → step through the images (and on into the next row), zoom with the wheel, rotate (R), mirror (H, V), adjust brightness and contrast (A), compare two (C), a loupe (L), download (D), ? for every key. Space on a hovered picture opens it too.
 * **Cards and galleries**: the CAA/EAA column shows tiles and type chips, the 🖼 button next to a table's row count opens every image of its rows, and on the other sites every cover, scan and photo has a card and opens in the viewer.
-* **Pictures beside the name**: an artist's, label's or place's pictures from the links MusicBrainz holds (Wikimedia Commons, logos) appear beside its name.
+* **Pictures beside the name**: an artist's, label's, place's or series' pictures from the links MusicBrainz holds (Wikimedia Commons, logos) appear beside its name.
 [SCREENSHOT: V5 — the artwork viewer with the info panel open]
 
 ### New: working with majkinetor's userscripts
 
-* **One request budget** with String Theory, Event Horizon and ISRC Scout: when MusicBrainz says "slow down" to one of them, all of them wait.
-* **No clashing keys**: Event Horizon's single-letter keys no longer leave MusicBrainz's page (and your rendered table) by accident; its ⋯ menu gets "Open in ShowAllEntityData" and one entry per button of the page. String Theory's corner launchers step aside while a table is shown, and ISRC Scout's columns stay filterable.
+* **One request budget** with String Theory, Event Horizon and ISRC Scout: when MusicBrainz says "slow down" to one of them, all of them wait, and with String Theory installed this script's requests show in its Network log (Ctrl+Alt+N) beside his.
+* **No clashing keys, no player under the table**: while a table is shown, Event Horizon leaves its keys alone (only its on/off switch stays), and its player stops instead of playing on under the table. Its ⋯ menu gets "Open in ShowAllEntityData" and one entry per button of the page. String Theory's corner launchers step aside, and ISRC Scout's columns stay filterable.
+* **Event Horizon's pictures**: with Event Horizon installed, an artist's or label's window also shows the pictures it finds (Discogs, Deezer, Apple Music, Bandcamp, …), marked "via Event Horizon".
+* **Rules borrowed with credit**: several of the new checks below (duplicate recordings, remixers, pressing plants, ℗ notices) and the global filter's query syntax come from his scripts.
 
 ### New: the sidebar, reorganised
 
@@ -404,7 +423,10 @@ site has its own section in ⚙️ Settings.
 
 ### New: ⚠️ WARNING / ❌ ERROR menus
 
-* **The page tells you what's wrong with its data**: length mismatches, recordings without a work, invalid ISRCs and barcodes, live titles with an impossible date, track ≠ recording names and more, each with a count. Click one and every table narrows to those rows. The hover card shows what differs, down to a single letter or an apostrophe.
+* **The page tells you what's wrong with its data**: length mismatches, recordings without a work, invalid ISRCs and barcodes, live titles with an impossible date, track ≠ recording names and more, each with a count. Click one and every table narrows to those rows; "All errors" / "All warnings" at the top shows every row with a problem of that kind. The hover card shows what differs, down to a single letter or an apostrophe.
+* **More checks on releases**: an all-zero barcode, a label without a catalog number, a release with neither date nor country, a track with no length, an artist credit ending in a stray "feat." or comma, a title naming a remixer nobody is credited as, a medley with fewer works than parts, a pressing plant on a digital-only release, and a "℗ 1973 CBS, Inc." line in the annotation that no relationship backs.
+* **Possible duplicate recordings** (👯) on an artist's recordings and a release tracklist: the same ISRC, or the same title and artists with nearly the same length, never a live version beside a studio one.
+* **Relationships**: the same page linked twice in different forms (Apple Music's /us/ and /gb/ address of one album, a Discogs release with and without its title).
 * **Check title style**: the Aa button next to the filters checks every title against the MusicBrainz guidelines ("Prayer For The Weary" → "Prayer for the Weary", "..." → "…").
 [SCREENSHOT: V9 — the ⚠️ WARNING menu and the Aa panel]
 
@@ -420,21 +442,31 @@ site has its own section in ⚙️ Settings.
 * **Other sites too**: a Discogs release, master, artist or label's history with each change's diff, and a Brucebase page's revisions with the changed lines marked.
 [SCREENSHOT: V11 — the editing history window with one edit opened]
 
+### New: the tables or the original page
+
+* **Back and forth without a reload**: after a press, ☰ SAED → View → "📄 Show the original page" (or Ctrl+M, then P) shows MusicBrainz's own page as it was just before; "▦ Back to the tables" (or Ctrl+M P again) brings your tables back with the same rows, filter, sort and scroll position. No request: the original is a copy taken at the press, so MusicBrainz's own buttons on it may not respond, and a note says so.
+[SCREENSHOT: V12 — switching from a filtered table to the original page and back]
+
 ### Also new
 
 * **Cc / Rx / Ex switches on every column filter** (case-sensitive, regular expression, exclude): "CDs, but no live albums" is `CD` in Format plus `live` with Ex in Release.
+* **A query mode for the global filter**: tick Q and type `year:1975-1985 -live` or `format:cd -(live OR demo)`; a card under the field says what your query means as you type. With Rx, the same card explains your regular expression piece by piece, or points at the mistake.
+[SCREENSHOT: V13 — the global filter in query mode with its card]
 * **"Recording of" columns** on recording lists: the work each recording performs, loaded only when you ask.
+* **🧾 Activity log** (☰ SAED → Help): what the script did on this page, one line per step, with ⧉ Copy as Markdown, ready to paste into a bug report here.
 * **A progress card** for background jobs, and **💾 Browser cache**, which shows what the script keeps in your browser and deletes what you no longer need.
 * **The 📊 dropdown** is grouped by topic and resizable, and **typing a filter no longer freezes a big table** (on a 4,000-row page the slowest key fell from about 1.7 s to under 0.5 s).
 * **Faster page starts**: the changelog (1.75 MB) is no longer downloaded and read on every page.
 
 ### Fixes
 
+* When MusicBrainz answered a page of a long list with its "Verifying your browser" check, that page's rows went silently missing and the list called itself complete. The script now lets MusicBrainz verify the browser and asks again; if that fails, the list says INCOMPLETE and "Load the missing pages" carries on.
+* A release tracklist's "Recording of work" column showed only the first work of a recording that links several; it now lists every work.
 * After "↻ Load remaining pages", columns could be renamed "Title 4", which broke filters, sorting and column visibility.
 * Tag pages whose first section is Artists put every header from the second column on over the wrong column.
 * An editor's collections page with collaborative collections put every value from the Privacy column on under the wrong heading.
 * Search pages whose address does not start with the query got no buttons.
-* Typing no longer jumps into the global filter when a slow table finishes loading.
+* Typing no longer jumps into the global filter when a slow table finishes loading, and pressing ✕ or sorting while a big table is still filtering no longer redraws it twice.
 * Ctrl+A then Backspace in a filter box clears the filter again.
 * The 👁️ column menu lists "Barcode" instead of "▌█Barcode", and headers with an emoji from other userscripts are no longer mangled.
 * MusicBrainz's own header menus are no longer drawn behind the page's title bar.

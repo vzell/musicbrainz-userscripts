@@ -1,4 +1,4 @@
-#+TITLE: Videos for the 9.99.1167 -> 9.99.1623 forum post
+#+TITLE: Videos for the 9.99.1167 -> 9.99.1706 forum post
 #+STARTUP: overview
 
 Short screen videos (Windows Game Bar, Win+Alt+R starts and stops) for the
@@ -10,6 +10,12 @@ a MusicBrainz lookup; none is invented. "200" = the page answered on
 2026-11-13T13:00+01:00 from petri (a plain GET, logged out). setlist.fm pages
 cannot be fetched from Claude Code (bot check): those are as the repo records
 them, *not verified here*.
+
+Added for 9.99.1706 (V4e's checks, V9's new checks, V12, V13): checked on
+2026-11-29T00:13+01:00 from vzell-lap. MusicBrainz's website now answers a
+plain GET with its "Verifying your browser" page, so its entities were checked
+through the web service instead ("ws 200" = the lookup found it); Brucebase
+answered its page directly.
 
 Before recording: default settings (⚙️ Settings → RESET, or a fresh profile),
 logged in to MusicBrainz, browser zoom 100 %, the window about 1600 px wide,
@@ -107,6 +113,15 @@ plain hover by default; hold Ctrl if you switched that off.
   → "Event": the setlist table, the pictures by kind (two handwritten setlists).
 - Song: https://brucebase.wikidot.com/song:4th-of-july-asbury-park-sandy → "Song".
 - Song list: https://brucebase.wikidot.com/stats:songs → the button, one row per song.
+- Checks: https://brucebase.wikidot.com/1972 (200; the changelog's examples
+  "000472b" and the two Mediasound sessions sharing an anchor are on it) →
+  "Events"; open ❌ in the bar after SAED, click "All errors"; rest on a
+  tinted Event cell (the diff card). ▶ Pages, then a flagged Setlist cell:
+  both setlists side by side.
+- On MusicBrainz: https://musicbrainz.org/artist/70248960-cb53-4ea4-943a-edb18f7d336f/events
+  (ws 200) → the button; rest on a marked Event cell: the wiki's entries of
+  that date. Same on …/works (Work cell). Which events are marked depends on
+  the feed of the day; check before recording.
 ** V4f — jungleland.it and brucespringsteen.it
 - https://www.jungleland.it/html/list.htm (open it as its own tab) → the button; rest on an Art tile.
 - https://www.brucespringsteen.it/DB/records.aspx?tipe=-1,4&sort=0 (own tab) → Unofficial; the Photo column.
@@ -148,6 +163,15 @@ plain hover by default; hold Ctrl if you switched that off.
   warning has rows (the tables narrow); rest on a tinted cell (what differs);
   click the warning again. Then the Aa button → the panel; tick one warning.
 - Which warnings appear depends on the data of the day; check before recording.
+- New release checks: https://musicbrainz.org/release/65f35399-f638-4295-8c78-0ddea0e36ed8
+  ("Blinded by the Light", ws 200; the ℗ notice spec's page) → the Tracks
+  button; ⚠️ → "This release": the ℗ line in the Annotation flashes. The
+  live page may have been corrected since the fixture was saved.
+- Duplicate recordings: https://musicbrainz.org/artist/f93dbc64-6f08-4033-bcc7-8a0bb4689849/recordings
+  (Tom Petty and the Heartbreakers, ws 200) → the button; ⚠️ → "Possible
+  duplicate recording"; rest on a 👯 title (the group card). On a release:
+  https://musicbrainz.org/release/20a52f17-ce0b-48bf-911e-9f962a518185
+  ("Barcelona Night", ws 200). Same caveat as above.
 
 * V10 — YouTube in place
 - URL: https://musicbrainz.org/artist/70248960-cb53-4ea4-943a-edb18f7d336f/relationships (200;
@@ -163,3 +187,23 @@ plain hover by default; hold Ctrl if you switched that off.
 - Other sites (short cut): https://www.discogs.com/release/8164856-Human-Touch/history
   (a Discogs history with its diffs) and the History section of a Brucebase
   show window (V4e's show page, ✎ in its title bar).
+
+* V12 — the tables or the original page (MusicBrainz)
+- URL: https://musicbrainz.org/artist/70248960-cb53-4ea4-943a-edb18f7d336f (ws 200)
+- Steps:
+  1. Press the first fetch button; type "live" in the global filter; sort by Year.
+  2. Scroll down a little. ☰ SAED → View → "📄 Show the original page":
+     MusicBrainz's own page, with the note on top.
+  3. "▦ Back to the tables" (bottom right): same rows, filter, sort, scroll.
+  4. Ctrl+M, then P, twice: the same switch by keyboard.
+- Shows: no reload, nothing lost.
+
+* V13 — the global filter's query mode (MusicBrainz)
+- URL: https://musicbrainz.org/artist/70248960-cb53-4ea4-943a-edb18f7d336f (ws 200)
+- Steps:
+  1. Press the first fetch button; tick Q beside Cc / Rx / Ex.
+  2. Type =year:1975-1985 -live= slowly: the card under the field says what
+     the query means at each key.
+  3. Press Syntax in the card. Untick Q, tick Rx, type =^Born (to|in)=: the
+     card reads the pattern piece by piece; delete the ")" to see "Invalid".
+- Shows: the card explaining a query and a regular expression.
