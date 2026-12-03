@@ -146,7 +146,7 @@ PART (partly done, the rest left out by decision), NOT (not done, with the reaso
 | SAED in String Theory's Network log (=mbnTrace=)               | DONE  | 9.99.1694     | Interop       |
 | SAED's icon in the Network log (=mbu.logIcons=)                | DONE  | 9.99.1699     | Interop       |
 | Network-log window stacking (ST #st-gate z-index)              | TODO  | —             | Interop       |
-| ISRC Scout's new Juchify platform (verify)                     | TODO  | —             | Interop       |
+| ISRC Scout Juchify platform (covered; spec left)               | TODO  | —             | Interop       |
 | C7 =mbLastWrite=, C8 =MBU.artistImage=                         | DONE  | 9.99.1643, 46 | Adoptions     |
 | Release checks (Mission Control / Platform Check / ISRC Scout) | DONE  | 9.99.1654     | Adoptions     |
 | Apollo findings, batch 1: credit ends with a join phrase       | DONE  | 9.99.1657     | Adoptions     |
@@ -248,21 +248,26 @@ is removed only while its value is still ours, and the setter offers its own way
 :CUSTOM_ID: todo-juchify-platform
 :END:
 
-- *Who fixes it*: *ours* (a check; no code likely needed).
+- *Who fixes it*: *ours* (verified covered by code + mechanism; the only remainder is a fixture regression spec).
 
-- *Symptom*: none yet — a verification. ISRC Scout 2026.12.03.130000 added Juchify (#1157): a Links icon can carry
-  =data-ii-platform="Juchify"= (name 'Juchify', https://juchify.com/en/album/<id>, a shared torch icon drawn by
-  majkinetor). SAED's "Links info - Platform" 📊 section and the =data-mb-link-platform= stamp read that attribute, so
-  "Juchify" should appear as a new value for free (=_isrcScoutLinkPlatform()=, 9.99.1578; no platform allowlist).
-- *Pre-test*: a release with a Juchify link on a track (find one via a probe over ISRC Scout's platform list). Press
-  SAED on its release page; expect the Links column to stamp =Juchify=, the 📊 "Links info - Platform" section to
-  count it and a column filter =Juchify= to match. The 2026-12-03 probe used release 22a6802f (Deezer links, no
-  Juchify), so this is unverified against a real Juchify link.
-- *Cause*: n/a (the reader is value-driven).
-- *Fix*: likely none; only if SAED keeps a per-platform flag, label or icon map lacking Juchify (grep the Links
-  platform tables) add the entry.
-- *Tests*: a fixture row with =data-ii-platform="Juchify"= asserting the stamp, the 📊 entry and the filter; a
-  mutation if a map entry is added.
+- *Symptom*: none — a verification, now done. ISRC Scout 2026.12.03.130000 added Juchify (#1157): a Links icon can
+  carry =data-ii-platform="Juchify"= (name 'Juchify', =juchify.com/<lang>/song/<id>= per track from the release's
+  =juchify.com/<lang>/album/<id>= link, =_PROV_COLOR.juchify=, =SRC_ICON.jf= torch, linkTypeID 268).
+- *Checked 2026-12-03* (=291c9c5=, petri): SAED's Links path is *fully value-driven, no allowlist* —
+  =_isrcScoutLinkPlatform()= returns =data-ii-platform= verbatim (IS:61505), =_normalizeIsrcScoutLinksTd()= stamps
+  that raw value into =data-mb-link-platform= and =span.mb-ii-link-name= (IS:61577), and the 📊 builder reads the
+  attribute (=a.ii-trk-ln[data-mb-link-platform]=, IS:106473). So "Juchify" is handled exactly like any other
+  platform, with no code change. The 2026-12-03 probe proved the whole path live for an arbitrary value (release
+  22a6802f: 41/41 "Deezer" stamped native → FRP, 📊 + filter).
+- *Why no live-with-Juchify run*: a Juchify link is =album: true= / =urlKey: 'jfUrl'= — ISRC Scout emits it *only
+  when the release carries a juchify.com album URL* (linkTypeID 268), exactly like Amazon Music. MusicBrainz has
+  *zero* juchify.com URL entities (=/ws/2/url?query=juchify.com= → =count: 0=, 2026-12-03), so no current MB release
+  can show a Juchify link at all. Not a SAED gap — the data does not exist yet (the platform is a day old; MB's
+  relationship type / domain whitelist may not be live).
+- *Remaining*: add a fixture regression spec — a synthetic =a.ii-trk-ln[data-ii-platform="Juchify"]= through
+  =_normalizeIsrcScoutLinksTd()= asserting the =data-mb-link-platform= stamp, the 📊 "Links info - Platform" entry and
+  a =Juchify= column filter match; no mutation needed (no map). Re-run the live check once an MB release carries a
+  juchify link.
 
 ** DONE refresh the harness copy of ISRC Scout
 
