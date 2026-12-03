@@ -25,7 +25,8 @@ PART (partly done, the rest left out by decision), NOT (not done, with the reaso
   D's =search-shed= hold seen; 151/151 anchors hold (=eh-key-ctrl-p='s regex rewritten for the player label). Two new
   Interop TODOs: [[#todo-log-window-stacking][Network-log window stacking]] (*convention*; a post is drafted,
   [[#post-log-window-stacking][On the record]], for vzell to send to Discussions → Integration) and
-  [[#todo-juchify-platform][ISRC Scout's Juchify platform]] (*ours*, verify against a real Juchify link). The shared
+  [[#todo-juchify-platform][ISRC Scout's Juchify platform]] (*ours* — now DONE: verified value-driven, a fixture spec
+  added and mutation-verified; a live re-check waits on MB data). The shared
   modules moved little (=mb-gate.mjs= logging only, =ui-components.mjs=/=tooltip.mjs= the log-window rule,
   =platform-icons.mjs= Juchify's torch). Nothing published to the mirror. *Waiting on majkinetor*: the two
   2026-11-23 posts (the player after V, the pace) are still unanswered; #938 is closed, so the new stacking post
@@ -146,7 +147,7 @@ PART (partly done, the rest left out by decision), NOT (not done, with the reaso
 | SAED in String Theory's Network log (=mbnTrace=)               | DONE  | 9.99.1694     | Interop       |
 | SAED's icon in the Network log (=mbu.logIcons=)                | DONE  | 9.99.1699     | Interop       |
 | Network-log window stacking (ST #st-gate z-index)              | TODO  | —             | Interop       |
-| ISRC Scout Juchify platform (covered; spec left)               | TODO  | —             | Interop       |
+| ISRC Scout Juchify platform (covered; spec added)              | DONE  | —             | Interop       |
 | C7 =mbLastWrite=, C8 =MBU.artistImage=                         | DONE  | 9.99.1643, 46 | Adoptions     |
 | Release checks (Mission Control / Platform Check / ISRC Scout) | DONE  | 9.99.1654     | Adoptions     |
 | Apollo findings, batch 1: credit ends with a join phrase       | DONE  | 9.99.1657     | Adoptions     |
@@ -243,12 +244,13 @@ is removed only while its value is still ours, and the setter offers its own way
 - *Tests*: once decided — a fixture that sets =#st-gate= at 2147483640 and asserts SAED's chosen layer's stacking; a
   mutation on the z-index.
 
-** TODO ISRC Scout's new Juchify platform in the Links column
+** DONE ISRC Scout's new Juchify platform in the Links column
+CLOSED: [2026-12-03 Thu]
 :PROPERTIES:
 :CUSTOM_ID: todo-juchify-platform
 :END:
 
-- *Who fixes it*: *ours* (verified covered by code + mechanism; the only remainder is a fixture regression spec).
+- *Who fixes it*: *ours* — verified covered by code + mechanism, a fixture regression spec added. Nothing to change.
 
 - *Symptom*: none — a verification, now done. ISRC Scout 2026.12.03.130000 added Juchify (#1157): a Links icon can
   carry =data-ii-platform="Juchify"= (name 'Juchify', =juchify.com/<lang>/song/<id>= per track from the release's
@@ -264,10 +266,14 @@ is removed only while its value is still ours, and the setter offers its own way
   *zero* juchify.com URL entities (=/ws/2/url?query=juchify.com= → =count: 0=, 2026-12-03), so no current MB release
   can show a Juchify link at all. Not a SAED gap — the data does not exist yet (the platform is a day old; MB's
   relationship type / domain whitelist may not be live).
-- *Remaining*: add a fixture regression spec — a synthetic =a.ii-trk-ln[data-ii-platform="Juchify"]= through
-  =_normalizeIsrcScoutLinksTd()= asserting the =data-mb-link-platform= stamp, the 📊 "Links info - Platform" entry and
-  a =Juchify= column filter match; no mutation needed (no map). Re-run the live check once an MB release carries a
-  juchify link.
+- *Spec (2026-12-03)*: =tests/fixtures/release-tracks-isrc-scout.spec.js=, "ISRC Scout Links 'meta': a brand-new
+  platform (Juchify) flows through with no allowlist" — a =data-ii-platform="Juchify"= link on two tracks (its own
+  =<svg>=) asserts the two stamps and =span.mb-ii-link-name=, the 📊 "Links info - Platform" count
+  ={Deezer:2, Juchify:2, Spotify:2}= with Juchify's harvested icon, and a Juchify 📊 tick narrowing to its two rows.
+  Mutation-verified by hand (warned vzell): a planted Juchify-dropping allowlist in =_isrcScoutLinkPlatform()= fails
+  it; reverted, the userscript is byte-clean. The whole file (26 tests) passes. The typed-filter-over-the-hidden-name
+  path is platform-agnostic (the "Spotify" test). *Still open only as data*: re-run the live check once an MB release
+  carries a juchify link (today =/ws/2/url?query=juchify.com= is =count 0=).
 
 ** DONE refresh the harness copy of ISRC Scout
 

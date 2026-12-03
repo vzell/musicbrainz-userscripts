@@ -32090,8 +32090,14 @@ log-window z-order was read from code.
 
 Anchors: 151/151 hold; only `eh-key-ctrl-p` needed a look (EH's player command
 label 'Open/Close player' → 'Toggle player'), its regex rewritten, claim held;
-`--update-lines` re-baselined 135 lines; pin → `291c9c5`. New Interop TODOs:
+`--update-lines` re-baselined 135 lines; pin → `291c9c5`. New Interop items:
 "Network-log window stacking" (convention — a Discussions→Integration post is
-drafted for vzell) and "ISRC Scout's Juchify platform" (ours — verify against a
-real Juchify link; the fixture release has only Deezer links). No item closed.
-No change to `ShowAllEntityData.user.js` (docs/harness/probe only).
+drafted for vzell, still TODO) and "ISRC Scout's Juchify platform", now **DONE**:
+SAED's Links path is value-driven with no allowlist (the 📊 icon is harvested
+from the anchor's own `<svg>`), so Juchify is covered with no code change — a
+fixture spec (`release-tracks-isrc-scout.spec.js`, "a brand-new platform
+(Juchify) flows through with no allowlist") asserts the stamp, the 📊 count +
+icon and the tick-filter, and is mutation-verified by hand (a planted
+Juchify-dropping allowlist in `_isrcScoutLinkPlatform()` fails it; reverted
+byte-clean). A live re-check waits on MB data (`/ws/2/url?query=juchify.com` is
+`count 0`). No change to `ShowAllEntityData.user.js` (docs/harness/test only).
