@@ -14,8 +14,22 @@ Claude drafts, vzell sends.*
 Keywords: TODO (open), NEXT (the next one to start), WAIT (someone else's call, here mostly majkinetor's), DONE,
 PART (partly done, the rest left out by decision), NOT (not done, with the reason).
 
-* PICKUP HERE (2026-11-25)
+* PICKUP HERE (2026-12-03)
 
+- *Now (2026-12-03):* refreshed to =291c9c5= on petri (=chore/refresh-majkinetor-291c9c5=), 636 commits past
+  =8384078= (petri's clone had not followed the 2026-11-25 NB-3641 refreshes — =debug/= is not synced). Upstream
+  shipped a large EH-own-view batch (full-page player #1152, collection import/export #1145, default collection per
+  entity #1142, ListenBrainz loves #1141/#1148, copy related MBIDs #1134, video move/resize), ISRC Scout's new
+  Juchify platform (#1157), and raised String Theory's Network log window =#st-gate= to z-index 2147483640, "above
+  every other script's window". The probe (all cases, petri) is *unchanged*, =pageErrors= 0, SAED in the trace, case
+  D's =search-shed= hold seen; 151/151 anchors hold (=eh-key-ctrl-p='s regex rewritten for the player label). Two new
+  Interop TODOs: [[#todo-log-window-stacking][Network-log window stacking]] (*convention*; a post is drafted,
+  [[#post-log-window-stacking][On the record]], for vzell to send to Discussions → Integration) and
+  [[#todo-juchify-platform][ISRC Scout's Juchify platform]] (*ours*, verify against a real Juchify link). The shared
+  modules moved little (=mb-gate.mjs= logging only, =ui-components.mjs=/=tooltip.mjs= the log-window rule,
+  =platform-icons.mjs= Juchify's torch). Nothing published to the mirror. *Waiting on majkinetor*: the two
+  2026-11-23 posts (the player after V, the pace) are still unanswered; #938 is closed, so the new stacking post
+  goes to Discussions → Integration.
 - *Now (2026-11-25, evening):* majkinetor answered everything on #938 and closed it; *further posts go to his
   Discussions, category Integration* ("Working with majkinetor"). Refreshed to =8384078= on NB-3641
   (=chore/refresh-majkinetor-next=). His answers: the player is EH's own (our 9.99.1680 fallback stays); the gate's
@@ -131,6 +145,8 @@ PART (partly done, the rest left out by decision), NOT (not done, with the reaso
 | The shared gate at eight a second (2026.11.23)                 | DONE  | 9.99.1700     | Interop       |
 | SAED in String Theory's Network log (=mbnTrace=)               | DONE  | 9.99.1694     | Interop       |
 | SAED's icon in the Network log (=mbu.logIcons=)                | DONE  | 9.99.1699     | Interop       |
+| Network-log window stacking (ST #st-gate z-index)              | TODO  | —             | Interop       |
+| ISRC Scout's new Juchify platform (verify)                     | TODO  | —             | Interop       |
 | C7 =mbLastWrite=, C8 =MBU.artistImage=                         | DONE  | 9.99.1643, 46 | Adoptions     |
 | Release checks (Mission Control / Platform Check / ISRC Scout) | DONE  | 9.99.1654     | Adoptions     |
 | Apollo findings, batch 1: credit ends with a join phrase       | DONE  | 9.99.1657     | Adoptions     |
@@ -200,6 +216,53 @@ is removed only while its value is still ours, and the setter offers its own way
 | C8 | =unsafeWindow.MBU.artistImage= ={find, findAll, distinct, cached}= (EH's instance; answers are copies, in the user's provider order)                       | EH (publishes)                                                                                                                               | SAED, when present; own lookup otherwise (#938 point 8, 2026-11-17; anchor =conv-c8=)                  | *adopted* in 9.99.1646 (=feat/eh-artist-images=, 2026-11-18): the window (Space) =findAll()=, the card and the heading =cached()= only, artist and label, after SAED's own pictures; =@grant unsafeWindow=; any failure leaves SAED's (anchor =saed-c8-use=)                                                                                                                                                                                                                                                       |                                                                                            |
 
 * Interop: SAED beside his scripts
+
+** TODO Network-log window stacking: String Theory's log window over SAED's viewer and cards
+:PROPERTIES:
+:CUSTOM_ID: todo-log-window-stacking
+:END:
+
+- *Who fixes it*: *convention* (a post is drafted, [[#post-log-window-stacking][On the record]]; a defensive cap is ours if wanted before an answer).
+
+- *Symptom*: with String Theory's Network log open (Ctrl+Alt+N) over a MusicBrainz page where SAED has rendered, the
+  log window =#st-gate= draws on top of SAED's full-screen art viewer and its hover cards — the user cannot see the
+  art or a card while the log is up, and SAED's layers cannot rise above it.
+- *Pre-test* (not yet reproduced live; the probe never opens =#st-gate=, read from code at =291c9c5=):
+  https://musicbrainz.org/release/22a6802f-d22e-4f47-9f22-6aac257a4194 with String Theory running. Press the SAED
+  button, open the Cover art viewer (click a tile), then Ctrl+Alt+N for String Theory's Network log. Expect the log
+  window to cover the viewer.
+- *Cause*: since the #1115 follow-up (=152a8d4=, 2026-11-30) =#st-gate='s z-index is a literal =2147483640= (was
+  =var(--mbu-z-modal)= = 2147483000; =gatelog.js ST_GATE_CSS=), deliberately "above every other script's window".
+  SAED's top layers are lower: the art viewer =#mb-art-viewer= 2147483400 (its loupe =.mb-artv-loupe= 2147483600),
+  the hover cards (=#mb-stat-tooltip=/=#mb-rel-tooltip=) 2147483500.
+- *Fix*: ask for a shared convention — a window that must sit above (a full-screen modal) marks itself, or the log
+  yields to =data-mbu-quiet= as its HUD already does, or a documented z-band per script. Defensive half (ours), if
+  wanted before an answer: raise =#mb-art-viewer= and its loupe above 2147483640 while open (it is a deliberate
+  full-screen overlay the user summoned), leaving the hover cards where they are. Keep it defensive regardless: users
+  run older String Theory.
+- *Tests*: once decided — a fixture that sets =#st-gate= at 2147483640 and asserts SAED's chosen layer's stacking; a
+  mutation on the z-index.
+
+** TODO ISRC Scout's new Juchify platform in the Links column
+:PROPERTIES:
+:CUSTOM_ID: todo-juchify-platform
+:END:
+
+- *Who fixes it*: *ours* (a check; no code likely needed).
+
+- *Symptom*: none yet — a verification. ISRC Scout 2026.12.03.130000 added Juchify (#1157): a Links icon can carry
+  =data-ii-platform="Juchify"= (name 'Juchify', https://juchify.com/en/album/<id>, a shared torch icon drawn by
+  majkinetor). SAED's "Links info - Platform" 📊 section and the =data-mb-link-platform= stamp read that attribute, so
+  "Juchify" should appear as a new value for free (=_isrcScoutLinkPlatform()=, 9.99.1578; no platform allowlist).
+- *Pre-test*: a release with a Juchify link on a track (find one via a probe over ISRC Scout's platform list). Press
+  SAED on its release page; expect the Links column to stamp =Juchify=, the 📊 "Links info - Platform" section to
+  count it and a column filter =Juchify= to match. The 2026-12-03 probe used release 22a6802f (Deezer links, no
+  Juchify), so this is unverified against a real Juchify link.
+- *Cause*: n/a (the reader is value-driven).
+- *Fix*: likely none; only if SAED keeps a per-platform flag, label or icon map lacking Juchify (grep the Links
+  platform tables) add the entry.
+- *Tests*: a fixture row with =data-ii-platform="Juchify"= asserting the stamp, the 📊 entry and the filter; a
+  mutation if a map entry is added.
 
 ** DONE refresh the harness copy of ISRC Scout
 
@@ -1309,14 +1372,14 @@ CLOSED: [2026-11-20 Fri]
   AR columns.
 - Optional: a read-only RG credit matrix, role × release with format badges (GT =openConsolidate=).
 
-* Analysis — 2026-11-25 (reference)
+* Analysis — 2026-12-03 (reference)
 
 The analysis the items above rest on: what each of his scripts does, how Event Horizon works, what SAED
 can take, and how the two behave together (measured). The refresh-majkinetor skill updates it in place.
 
-Env: 2026-11-25T19:18:43–19:24:46+01:00 (last refresh) · NB-3641 · WSL2 Ubuntu 24.04.4 LTS (Linux 6.18.58.1) ·
-Playwright 1.62.1, Chromium 151.0.7922.34, no Tampermonkey (GM stubs) for the live part, SAED 9.99.1698 from =main=
-(=9b250fc6=) · code reading: n/a. Previous: 2026-11-25T10:10:51–10:16:56 on NB-3641 (SAED 9.99.1693); 2026-11-23T14:48–14:53 on petri (SAED 9.99.1679); 2026-11-20T22:01–22:07 on petri (SAED 9.99.1669); 2026-11-17T19:37–19:43 on petri (SAED 9.99.1641); 2026-11-09T15:40–15:46 on petri (Linux 6.18.54.1); 2026-11-09T00:07–00:16,
+Env: 2026-12-03T18:44:18–18:50:47+01:00 (last refresh) · petri · WSL2 Ubuntu 24.04.3 LTS (Linux 6.18.58.1) ·
+Playwright 1.62.1, Chromium 151.0.7922.34, no Tampermonkey (GM stubs) for the live part, SAED 9.99.1706 from =main=
+(=654b8783=) · code reading: n/a. Previous: 2026-11-25T19:18:43–19:24:46 on NB-3641 (SAED 9.99.1698); 2026-11-25T10:10:51–10:16:56 on NB-3641 (SAED 9.99.1693); 2026-11-23T14:48–14:53 on petri (SAED 9.99.1679); 2026-11-20T22:01–22:07 on petri (SAED 9.99.1669); 2026-11-17T19:37–19:43 on petri (SAED 9.99.1641); 2026-11-09T15:40–15:46 on petri (Linux 6.18.54.1); 2026-11-09T00:07–00:16,
 2026-11-08T13:39–13:47 and 2026-11-06T15:04–15:13 (first analysis 2026-11-06 11:14–11:30), all on vzell-lap (WSL2
 Ubuntu 24.04.4 LTS, same Playwright and Chromium).
 
@@ -1389,7 +1452,14 @@ git -C debug/majkinetor sparse-checkout set --no-cone '/*' '!*.png' '!*.jpg' '!*
 git -C debug/majkinetor pull            # follow upstream later; re-pin the SHA below
 #+end_src
 
-- Pinned: =8384078= (2026-11-25T19:13:34+01:00, "build: regenerated from their sources [skip ci]"), =main=; the clone
+- Pinned: =291c9c5= (2026-12-03T18:13:39+01:00, "build: regenerated from their sources [skip ci]"), =main=, 636 commits
+  past =8384078= (GitHub compare API); the clone on petri moved from =5d4d464= (fetch, look, reset — petri's clone
+  had not followed the 2026-11-25 refreshes, which ran on NB-3641, since =debug/= is not synced). The harness copies
+  are from =291c9c5=: ST 2026.12.03.181337, whose =@description= names EH 2026.12.03.000200 and ISRC Scout
+  2026.12.03.130000, the same as the standalone copies; main's raw link served the same =@version= (checked
+  2026-12-03 18:4x CET, before the probe). The one anchor that needed a look was =eh-key-ctrl-p= (EH's player
+  command label 'Open/Close player' → 'Toggle player'); its regex was rewritten, the claim holds.
+- Earlier pin: =8384078= (2026-11-25T19:13:34+01:00, "build: regenerated from their sources [skip ci]"), =main=; the clone
   on NB-3641 moved from =9f8aa0c= (fetch, look, reset). The harness copies are from =8384078=: ST 2026.11.25.191333,
   whose =@description= names EH 2026.11.25.191238 and ISRC Scout 2026.11.25 (a date-only stamp), the same as the
   standalone copies; main's raw link served the same =@version= (checked 2026-11-25 19:17 CET, before the probe).
@@ -1440,29 +1510,29 @@ To refresh all of this, use the *refresh-majkinetor* skill (=.claude/skills/refr
 covers the clone, the three harness copies, the manifest re-scan, the probe, and updating this section and the
 TODOs. The code anchors this analysis rests on are listed in =scripts/majkinetor-anchors.json=;
 =python3 scripts/check-majkinetor-anchors.py --versions= reports which still hold (28/28 at =326c6a4=, 34/34 at =1df6193=,
-38/38 at =65032ef=; 39 with the sidebar-handle defect anchor; 52/52 at =2d092e0=; 55/55 at =68512f9=; 68/68 at =0693aea=; 98/98 at =a1e8f54=, three rewritten and 28 added, among them the 19 =fusion-*= of the rec-dup port; 118/118 at =5d4d464=, =gate-lock-race= and =c7-writer-apollo= rewritten, nine added: six for the new gate, three for EH's player; 134/134 at =9f8aa0c=, =gate-sleep='s claim rewritten, twelve added: the trace and the Network log, its HUD and the quiet rule, the jitter, the search gap, the browser check, and SAED's three defect anchors; 141/141 at =8384078=, six rewritten (C7's EH and Apollo writers, SAED's =<html>= mark readers, the Network log's source, HUD and quiet rule) and seven added: the HUD's quiet rule, =mbu.logIcons= in String Theory and DEVELOP.md, the "Request trace" section, the pace made internal, and SAED's =saed-logicons=).
+38/38 at =65032ef=; 39 with the sidebar-handle defect anchor; 52/52 at =2d092e0=; 55/55 at =68512f9=; 68/68 at =0693aea=; 98/98 at =a1e8f54=, three rewritten and 28 added, among them the 19 =fusion-*= of the rec-dup port; 118/118 at =5d4d464=, =gate-lock-race= and =c7-writer-apollo= rewritten, nine added: six for the new gate, three for EH's player; 134/134 at =9f8aa0c=, =gate-sleep='s claim rewritten, twelve added: the trace and the Network log, its HUD and the quiet rule, the jitter, the search gap, the browser check, and SAED's three defect anchors; 141/141 at =8384078=, six rewritten (C7's EH and Apollo writers, SAED's =<html>= mark readers, the Network log's source, HUD and quiet rule) and seven added: the HUD's quiet rule, =mbu.logIcons= in String Theory and DEVELOP.md, the "Request trace" section, the pace made internal, and SAED's =saed-logicons=; 151/151 at =291c9c5=, one rewritten (=eh-key-ctrl-p='s regex, the player command's label 'Open/Close player' → 'Toggle player'), none added — the big EH player/ListenBrainz/collection and ST palette/log-window batch left every cited anchor standing).
 
 ** Inventory
 
 | Script                       | Size / lines      | @run-at        | @match (short)                                              | What it does                                                                                                 |
 |------------------------------+-------------------+----------------+-------------------------------------------------------------+--------------------------------------------------------------------------------------------------------------|
-| String Theory                | 8.96 MB / 110,326 | document-start | union of 13 members                                         | One-file bundle; settings window, Dropbox/Drive/WebDAV sync, themes, Ctrl+K command palette                  |
-| Event Horizon                | 2.02 MB / 19,481  | document-start | every MB page (since 2026.11.16; before: 12 entity types)   | Alternative viewer (SPA in its own body), sections, discography tables, filter language, stars, recent, keys |
-| Apollo Editor                | 1.78 MB / 19,906  | document-start | release add/edit, entity create/edit, aliases, annotation   | Replaces MB's release editor; auto-matching, guess case, confusable chars, archive links, release clone      |
-| First Contact                | 0.65 MB / 8,917   | document-start | ~21 platforms + MB release (reader)                         | Import a platform's album page into /release/add or Harmony                                                  |
-| Falcon                       | 0.77 MB / 10,461  | (default)      | every MB page, Harmony                                      | Batch editor through a pool of iframe workers submitting MB's own seeded forms                               |
-| Credit Hoarder               | dist 15,692       | (default)      | release, edit-relationships, Tidal, Metal Archives          | Import credits from Discogs/Tidal/Qobuz/… into the relationship editor; *374-entry Discogs-role → MB map*    |
+| String Theory                | 9.46 MB / 116,301 | document-start | union of 13 members                                         | One-file bundle; settings window, Dropbox/Drive/WebDAV sync, themes, Ctrl+K command palette                  |
+| Event Horizon                | 2.20 MB / 21,506  | document-start | every MB page (since 2026.11.16; before: 12 entity types)   | Alternative viewer (SPA in its own body), sections, discography tables, filter language, stars, recent, keys |
+| Apollo Editor                | 1.90 MB / 21,265  | document-start | release add/edit, entity create/edit, aliases, annotation   | Replaces MB's release editor; auto-matching, guess case, confusable chars, archive links, release clone      |
+| First Contact                | 0.67 MB / 9,197   | document-start | ~21 platforms + MB release (reader)                         | Import a platform's album page into /release/add or Harmony                                                  |
+| Falcon                       | 0.78 MB / 10,548  | (default)      | every MB page, Harmony                                      | Batch editor through a pool of iframe workers submitting MB's own seeded forms                               |
+| Credit Hoarder               | dist 15,824       | (default)      | release, edit-relationships, Tidal, Metal Archives          | Import credits from Discogs/Tidal/Qobuz/… into the relationship editor; *374-entry Discogs-role → MB map*    |
 | Discogs Credits (removed)    | —                 | (default)      | edit-relationships                                          | Predecessor of CH; deleted from the repo 2026-11-23 (#1103)                                                  |
-| Group Therapy                | 0.81 MB / 10,842  | document-end   | edit-relationships (+create callbacks)                      | Bulk delete/copy/move/re-date credits; liner-note and ℗/© parser; RG credit matrix                           |
-| Fusion                       | 0.63 MB / 8,249   | (default)      | every MB page                                               | Duplicate-recording finder + background merges; AcoustID                                                     |
-| Mission Control              | 0.78 MB / 8,639   | (default)      | release/* overview only (=@exclude= subpages since 65032ef) | Dashboard: asks the other scripts over a CustomEvent bus (=mc:*=) what a release lacks                       |
-| Platform Check               | 0.97 MB / 12,112  | (default)      | release, release-group                                      | Finds the release on 16 platforms; barcode/format/track-count scoring                                        |
-| ISRC Scout                   | 0.91 MB / 11,537  | document-start | release/*                                                   | ISRCs and streaming links; "ISRC"/"Links" columns in the native tracklist                                    |
-| Art Station                  | 0.86 MB / 10,074  | document-start | release + cover/event-art pages                             | Cover-art gallery editor, image maximiser, full-screen viewer for the others                                 |
-| Mammoth                      | 0.33 MB / 4,016   | document-idle  | every MB page                                               | Saved/pinned edit notes and field recall                                                                     |
-| Fuzzy Logic                  | 0.42 MB / 4,384   | document-end   | release, RG, artist, label, recording                       | Genres/tags from linked sites → MB genres, batch vote                                                        |
-| Scribe                       | 168 KB / 2,193    | document-end   | every MB page                                               | Edit fields / a whole release (Markdown) in an external editor via a local helper                            |
-| Bandcamp Player Enhanced     | 83 KB / 1,447     | (default)      | *.bandcamp.com/album/*                                      | Keyboard player for Bandcamp                                                                                 |
+| Group Therapy                | 0.82 MB / 10,969  | document-end   | edit-relationships (+create callbacks)                      | Bulk delete/copy/move/re-date credits; liner-note and ℗/© parser; RG credit matrix                           |
+| Fusion                       | 0.64 MB / 8,363   | (default)      | every MB page                                               | Duplicate-recording finder + background merges; AcoustID                                                     |
+| Mission Control              | 0.81 MB / 8,844   | (default)      | release/* overview only (=@exclude= subpages since 65032ef) | Dashboard: asks the other scripts over a CustomEvent bus (=mc:*=) what a release lacks                       |
+| Platform Check               | 0.99 MB / 12,340  | (default)      | release, release-group                                      | Finds the release on 16 platforms; barcode/format/track-count scoring                                        |
+| ISRC Scout                   | 0.96 MB / 12,177  | document-start | release/*                                                   | ISRCs and streaming links; "ISRC"/"Links" columns in the native tracklist                                    |
+| Art Station                  | 0.95 MB / 11,144  | document-start | release + cover/event-art pages                             | Cover-art gallery editor, image maximiser, full-screen viewer for the others                                 |
+| Mammoth                      | 0.34 MB / 4,102   | document-idle  | every MB page                                               | Saved/pinned edit notes and field recall                                                                     |
+| Fuzzy Logic                  | 0.44 MB / 4,552   | document-end   | release, RG, artist, label, recording                       | Genres/tags from linked sites → MB genres, batch vote                                                        |
+| Scribe                       | 169 KB / 2,208    | document-end   | every MB page                                               | Edit fields / a whole release (Markdown) in an external editor via a local helper                            |
+| Bandcamp Player Enhanced     | 84 KB / 1,462     | (default)      | *.bandcamp.com/album/*                                      | Keyboard player for Bandcamp                                                                                 |
 | =picard/*.py=, =scripts/=    | —                 | —              | —                                                           | Picard v2 plugins; PowerShell MB client (≈1 req/s with a shared hold) and collection sync — n/a for SAED     |
 
 ** Shared runtime (all scripts)
@@ -1759,8 +1829,26 @@ development version, which has the link previews, the other sites, the findings 
 Probe: =tests/support/probe-majkinetor-interop.js= (cases 0/A/B/C/D, E, F/G, I; JSON output). Runs at every
 refresh (see the Refresh log): 2026-11-06 (=326c6a4=, =1df6193=), 2026-11-08 (=65032ef=), 2026-11-09 (=2d092e0=,
 =68512f9=, the first with SAED in the shared gate), 2026-11-17 (=0693aea=, SAED 9.99.1641), 2026-11-20
-(=a1e8f54=, SAED 9.99.1669), 2026-11-23 (=5d4d464=, SAED 9.99.1679; all three on petri, Playwright 1.62.1, Chromium 151.0.7922.34, GM stubs), 2026-11-25 (=9f8aa0c=, SAED 9.99.1693, NB-3641), 2026-11-25 evening (=8384078=, SAED 9.99.1698, NB-3641). Every structural row came out the same each time; case D's 503s vary
+(=a1e8f54=, SAED 9.99.1669), 2026-11-23 (=5d4d464=, SAED 9.99.1679; all three on petri, Playwright 1.62.1, Chromium 151.0.7922.34, GM stubs), 2026-11-25 (=9f8aa0c=, SAED 9.99.1693, NB-3641), 2026-11-25 evening (=8384078=, SAED 9.99.1698, NB-3641), 2026-12-03 (=291c9c5=, SAED 9.99.1706, petri). Every structural row came out the same each time; case D's 503s vary
 with MusicBrainz's load.
+
+*2026-12-03* (2026-12-03T18:44:18–18:50:47+01:00 · petri · WSL2 Ubuntu 24.04.3 LTS (Linux 6.18.58.1) · Playwright
+1.62.1, Chromium 151.0.7922.34 · no Tampermonkey (GM stubs) · SAED 9.99.1706 =654b8783= · ST 2026.12.03.181337, EH
+2026.12.03.000200, ISRC Scout 2026.12.03.130000): *every structural row unchanged* despite the big upstream batch
+(EH's full-page player, ListenBrainz loves and collections; ST's palette and network-log changes). Bodies 2 under EH
+/ 1 after V; the bar body1-hidden under EH, body0-visible after V; the FRP survives every V/V (8 rows on the release,
+102 on the RG, 2148 on the artist); =h= taken on the IP and the FRP (=navigated:false= both); the C-case reload and
+re-inject; menu 3/3 under EH, tooltip =inDocument= and shown, one copy; the sidebar handle follows the body. ISRC
+Scout case I: 41/41 Links icons with =data-ii-platform= natively (=withDataTip= 41, =withTitle= 0) and on the FRP
+SAED's rebuilt column stamps all 41 (=withPlatformStamp= 41, =withHiddenName= 41), the native cells cleared to 0 (C1
+wipe outside =[data-mbu-foreign]=) — alone and in the bundle; the test release (22a6802f) carries Deezer links, so
+Juchify's new =data-ii-platform="Juchify"= (#1157) rides the same reader path but is not in this fixture. SAED in the
+trace: case 0 (SAED alone) 64 rows all named =ShowAllEntityData=, =saWs2Traced= 1/1; case D (EH + SAED) 135 rows, 68
+under SAED's own name, =saWs2Traced= 2/2; case D showed a =search-shed= hold (SAED held only searches, our 9.99.1700)
+and a =per-ip= hold on an artist lookup. 503s by case (MusicBrainz load): bundle A/B/C 1/1/3, EH 0/A/B/C/D 0/2/2/4/8,
+ISRC I 0 (standalone) / 3 (bundle); =pageErrors= 0 everywhere, so the big EH/ISRC Scout update calls no GM function
+the stubs lack. *The probe cannot see* ST's new network-log window z-order — it never opens that window; read from
+code (=#st-gate= z-index 2147483640, item "Network-log window stacking").
 
 *2026-11-25 evening* (2026-11-25T19:18:43–19:24:46+01:00 · NB-3641 · WSL2 Ubuntu 24.04.4 LTS (Linux 6.18.58.1) ·
 Playwright 1.62.1, Chromium 151.0.7922.34 · no Tampermonkey (GM stubs) · SAED 9.99.1698 =9b250fc6= · ST
@@ -1868,6 +1956,18 @@ Answers to your three questions:
 
 Newest first; one line per refresh (refresh-majkinetor skill). The full notes are in git history.
 
+- 2026-12-03 18:30–19:00 CET, petri: =8384078= → =291c9c5= (636 commits; ST 2026.12.03.181337, EH 2026.12.03.000200,
+  ISRC Scout 2026.12.03.130000). petri's clone had not followed the 2026-11-25 NB-3641 refreshes (=debug/= not
+  synced), so =5d4d464= → =291c9c5= locally. Upstream: a large EH-own-view batch (full-page player #1152, collection
+  import/export #1145, default collection per entity #1142, ListenBrainz loves #1141/#1148, copy related MBIDs #1134,
+  video move/resize), ISRC Scout's new Juchify platform (#1157, =data-ii-platform="Juchify"=, read for free), ST's
+  palette dropping its Scripts category and the network-log window rising to z-index 2147483640 "above every other
+  script's window", Scribe announced as "Apollo Tool" (#1137; @name still Scribe). Shared modules: =mb-gate.mjs= only
+  logging (=mbnXhr= +o arg), =ui-components.mjs=/=tooltip.mjs= the log-window rule, =platform-icons.mjs= Juchify's
+  torch. Probe (petri, all cases): every structural row unchanged, =pageErrors= 0, SAED in the trace, case D's
+  search-shed hold seen. Anchors 151/151 hold, =eh-key-ctrl-p= rewritten (player label → 'Toggle player'); pin moved
+  to =291c9c5=. New: TODO "Network-log window stacking" (convention, a post drafted) and TODO "ISRC Scout's new
+  Juchify platform" (ours, verify); no item closed.
 - 2026-11-25 19:16–19:45 CET, NB-3641: =9f8aa0c= → =8384078= (ST 2026.11.25.191333, EH 2026.11.25.191238, ISRC Scout
   2026.11.25). majkinetor answered all of #938 and closed it; further posts go to Discussions, category Integration.
   Answers: EH's player is EH's own (our 9.99.1680 fallback stays); the gate's numbers internal, SAED's 1 s slot fine
@@ -2882,6 +2982,30 @@ SAED 9.99.1694 writes the gate's trace the way `mbnTrace()` does, ported from yo
 Code: https://github.com/vzell/musicbrainz-userscripts/commit/95fcb378 (`_mbGateTrace()`, `_mbGateLogFetch()`).
 
 Since SAED now writes your rows, question 1 from this morning (is the trace format a contract?) matters a bit more: if you change a field, a note in `DEVELOP.md` or here is enough and I'll follow. Questions 2 (SAED's icon) and 3 (the HUD under `data-mbu-quiet`) still stand, no hurry.
+#+end_src
+
+** TODO 2026-12-03 · Post: new Integration discussion "Network log window z-index vs another script's overlay"
+:PROPERTIES:
+:CUSTOM_ID: post-log-window-stacking
+:END:
+
+*Where*: a new discussion in the repo's Discussions, category *Integration* (#938 is closed; majkinetor 2026-11-25:
+"any further stuff add new stuf in Integration category"). *To send by vzell*; then this turns DONE with the link and
+the time. Related: [[#todo-log-window-stacking][the TODO]]. Found at =291c9c5= (the #1115 follow-up =152a8d4=,
+2026-11-30).
+
+#+begin_src markdown
+**Network log window z-index vs other scripts' overlays**
+
+Since the Network log "opens above every other script's window" (its window `#st-gate` is now `z-index: 2147483640`), it also sits above ShowAllEntityData's own top layers: the full-screen cover-art viewer (`#mb-art-viewer`, 2147483400; its zoom loupe 2147483600) and the hover cards (2147483500). So with the log open, opening SAED's art viewer leaves it behind the log, and nothing SAED draws can come forward.
+
+Not a big deal in daily use — both windows are opened on purpose — but I'd rather we agree on a rule than nudge z-indexes past each other. A few options, your call:
+
+- the log yields to `data-mbu-quiet` the way its HUD already does (SAED sets `data-mbu-quiet="saed"` while its table shows), or
+- a full-screen modal marks itself (say `data-mbu-top`) and the log stays under it, or
+- a short documented z-band per concern in DEVELOP.md that each script keeps within.
+
+I'll follow whatever you pick; until then I'll keep a defensive cap on my side so my viewer stays usable with older String Theory too. Thanks!
 #+end_src
 
 * vzell's notes

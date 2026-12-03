@@ -32052,3 +32052,46 @@ The run with the guard on and musicbrainz.org blocked: 3600/3607 before the
 icon cache, 0 live page loads; the 7 then 8/8 with it. The 21 inventoried
 spec files 166/166 blocked. Guard spec G1–G7; mutations
 `live-guard.json` 4/4.
+
+## 2026-12-03 — majkinetor refresh: 8384078 → 291c9c5 (chore/refresh-majkinetor-291c9c5)
+
+Env: 2026-12-03T18:30–19:00+01:00 · petri · WSL2 Ubuntu 24.04.3 LTS (Linux 6.18.58.1) · Playwright 1.62.1, Chromium 151.0.7922.34 · no Tampermonkey (GM stubs) for the probe · SAED 9.99.1706 (`654b8783`, working tree, unchanged)
+
+refresh-majkinetor skill. petri's `debug/majkinetor/` clone was still at
+`5d4d464` (it had not followed the two 2026-11-25 NB-3641 refreshes — `debug/`
+is not synced), so `5d4d464` → `291c9c5` locally; the analysis pin moved
+`8384078` → `291c9c5`, **636 commits**. Harness copies re-taken from the one
+commit: ST `2026.12.03.181337`, EH `2026.12.03.000200`, ISRC Scout
+`2026.12.03.130000` (the bundle `@description` matches the standalone copies;
+raw `main` link matched the clone before the probe). Manifest entries
+re-scanned in place and validated (13 scripts, 14 combinations resolve).
+
+Upstream: a large EH-own-view/player batch (full-page player #1152, collection
+import/export #1145, default collection per entity #1142, ListenBrainz loves
+#1141/#1148, copy related MBIDs #1134, video move/resize), ISRC Scout's new
+Juchify platform (#1157, `data-ii-platform="Juchify"`, `@connect juchify.com`),
+String Theory's palette dropping its Scripts category and its Network log
+window `#st-gate` rising to a literal z-index `2147483640` "above every other
+script's window" (`152a8d4`), Scribe announced as "Apollo Tool" (#1137;
+`@name` still Scribe). Shared modules moved little: `mb-gate.mjs` logging only
+(`mbnXhr` +`o` arg), `ui-components.mjs`/`tooltip.mjs` the log-window rule,
+`platform-icons.mjs` Juchify's torch; the gate protocol (version 1) unchanged.
+
+Probe (`probe-majkinetor-interop.js`, petri, logs in scratchpad): every
+structural row **unchanged** vs the Coexistence table across bundle A/B/C, EH
+0/A/B/C/D, ISRC I (standalone + bundle). FRP survives V/V; `h` guarded on IP
+and FRP; menu 3/3 under EH, tooltip in document; C1 wipe outside
+`[data-mbu-foreign]` and C2 platform stamp (41/41 Deezer on release 22a6802f);
+SAED in the trace under its own name (case 0 `saWs2Traced` 1/1, case D 2/2);
+case D showed a `search-shed` hold (SAED held only searches, 9.99.1700) and a
+`per-ip` hold. `pageErrors` 0 everywhere — the big EH/ISRC Scout update calls
+no GM function the stubs lack. The probe cannot open `#st-gate`, so the new
+log-window z-order was read from code.
+
+Anchors: 151/151 hold; only `eh-key-ctrl-p` needed a look (EH's player command
+label 'Open/Close player' → 'Toggle player'), its regex rewritten, claim held;
+`--update-lines` re-baselined 135 lines; pin → `291c9c5`. New Interop TODOs:
+"Network-log window stacking" (convention — a Discussions→Integration post is
+drafted for vzell) and "ISRC Scout's Juchify platform" (ours — verify against a
+real Juchify link; the fixture release has only Deezer links). No item closed.
+No change to `ShowAllEntityData.user.js` (docs/harness/probe only).
