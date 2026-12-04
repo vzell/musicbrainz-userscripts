@@ -264,7 +264,7 @@ settings you care about instead. (If you do want a clean slate, press
 * Fixed the "Artists with collaboration relationships" report's main column rendering empty.
 * Minor: the video icon is centered in its cell again.
 
-## Changes since last version (9.99.1167 -> 9.99.1706)
+## Changes since last version (9.99.1167 -> 9.99.1708)
 
 This is a big one: about two months of work and over 530 changes to
 SAED, short for ShowAllEntityData, the script that turns MusicBrainz's paged
@@ -276,6 +276,7 @@ lists into one table you can filter and sort.
 * **Release pages, done properly**: a MusicBrainz release page gets its cover art, its live-concert checks, its credits as tables and work suggestions. The same layout now serves detail pages on the other sites too: a Discogs release, an archive.org recording, a setlist.fm setlist.
 * **A preview for almost every link**: rest the pointer on a link for a card, press Space for a window you can browse in.
 * **The script on other sites**: **Discogs**, **setlist.fm** and the **Internet Archive** (archive.org), which many MusicBrainz editors use every day, and for die-hard Bruce Springsteen fans springsteenlyrics.com, Brucebase, jungleland.it and brucespringsteen.it.
+* **Discogs keeps working**: Discogs began requiring a login for its data in December 2026; the script now signs its own requests with its own Discogs application, so Discogs cards, images and tables load with no setup from you.
 * **Pictures everywhere**: a full-screen artwork viewer, and cover art, scans and photos with cards and galleries on every supported page.
 * **Working with majkinetor's userscripts** (String Theory, Event Horizon, ISRC Scout and more): a shared MusicBrainz request budget, and no more clashing keys or players.
 * **The sidebar, reorganised**: remembered sections, links grouped by kind, and the sidebar's facts next to the page's data.
@@ -287,7 +288,7 @@ lists into one table you can filter and sort.
 
 ### Your settings and this update
 
-**You don't have to do anything.** This release adds 284 settings, all
+**You don't have to do anything.** This release adds 285 settings, all
 arriving at their defaults, and removes 6. ⚙️ Settings gains fifteen
 sections: ⚠️ FINDINGS, 🎫 EVENT PAGE, 🔗 RELATIONSHIP SECTIONS, 🎼 RECORDING OF
 COLUMN, three for the previews (🔎 LINK PREVIEWS ON MUSICBRAINZ, 🔎 EXTERNAL
@@ -320,7 +321,8 @@ menus and their cell tints (⚠️ FINDINGS), Sticky Page Headers and Sticky
 Filter Bars (📌 TABLE STICKINESS), the sidebar additions and "Entity pictures
 from its links" (⭲ COLLABSABLE SIDEBAR), "Re-check older kept relationships in
 the background" (🔗 RELATIONSHIPS COLUMN), YouTube in place and its still
-frames (🔎 EXTERNAL LINK PREVIEWS), "Read the Brucebase feed on MusicBrainz too
+frames and "Reuse a Discogs token from majkinetor's scripts" (🔎 EXTERNAL LINK
+PREVIEWS), "Read the Brucebase feed on MusicBrainz too
 (events and works)" (📚 BRUCEBASE), and **every other site**. The other sites'
 switches act only on those sites: nothing changes on MusicBrainz either way.
 Phones and tablets have their own switches ("… on touch devices"), which are
@@ -345,7 +347,7 @@ setlist.fm cookies.
 **Two optional keys worth storing**, both in ⚙️ Settings → 🔎 EXTERNAL LINK
 PREVIEWS. Each is free and takes a minute to get:
 
-* **"Discogs personal access token (optional)"** --- get one at discogs.com → Settings → Developers → "Generate new token". Without it Discogs allows the script 25 requests a minute (one every 2.5 seconds); with it 60, so Discogs cards, windows and tables load more than twice as fast. A long Discogs load says first how many requests it takes, and the 🖼 gallery also how long it would take with a token.
+* **"Discogs personal access token (optional)"** --- Discogs links now work with no token at all, because the script signs its requests with its own Discogs application. A personal token (discogs.com → Settings → Developers → "Generate new token") gives you a private budget of 60 requests a minute instead of sharing the script's, which helps most on long Discogs loads. If you also run majkinetor's "Musicbrainz Toolset" and set a Discogs token there, the script reuses it when your own is empty, so you only set it up once (a switch in the same section turns that off). A long Discogs load says first how many requests it takes, and the 🖼 gallery also how long it would take.
 * **"setlist.fm API key"** --- get one at setlist.fm → Settings → API. With it, a setlist, an artist's or a venue's setlist.fm link gets a full card and window: the songs by set, the encore, covers with their original artist linked to MusicBrainz, guests, songs from tape, the show's notes and set times, and an artist's or venue's setlists 20 at a time or all at once. Without it, only setlist.fm's tour, search and festival links have such a card. A key allows 1,440 requests a day, and the window counts them for you.
 
 Both are sent only to their own site (api.discogs.com, api.setlist.fm), shown
@@ -387,7 +389,7 @@ The same tables, filters, sorting and previews now work on other sites. Each
 site has its own section in ⚙️ Settings. After a press only the table shows;
 ☰ SAED → View → "📄 Show the original page" brings the site's own page back.
 
-* **Discogs**: a master's versions, an artist's discography, a label's releases, a search's results, a user's collection, wantlist and submissions, a seller's shop, all as tables, and a release or master in a MusicBrainz-style "Tracks" view. With murdos' ["Import Discogs releases to MusicBrainz"](https://raw.githubusercontent.com/murdos/musicbrainz-userscripts/master/discogs_importer.user.js) installed, a MusicBrainz column shows which rows are already in MusicBrainz, and 🔎 looks for the others by their barcode, offering a matching MusicBrainz release as a candidate (≈) you can check and link yourself. Store your Discogs token (see *Two optional keys* above) and everything Discogs loads more than twice as fast.
+* **Discogs**: a master's versions, an artist's discography, a label's releases, a search's results, a user's collection, wantlist and submissions, a seller's shop, all as tables, and a release or master in a MusicBrainz-style "Tracks" view. With murdos' ["Import Discogs releases to MusicBrainz"](https://raw.githubusercontent.com/murdos/musicbrainz-userscripts/master/discogs_importer.user.js) installed, a MusicBrainz column shows which rows are already in MusicBrainz, and 🔎 looks for the others by their barcode, offering a matching MusicBrainz release as a candidate (≈) you can check and link yourself. Discogs now requires a login for its data, and the script works with no setup by signing its requests with its own Discogs application; your own token (see *Two optional keys* above) gives you a private request budget.
 [SCREENSHOT: V4a — a Discogs master in its Tracks view]
 * **setlist.fm**: a venue's or an artist's setlists, a search, a festival as one table with dates, tours, set times and songs; a setlist page as tables per set. No key is needed for these tables; store your free setlist.fm API key (see *Two optional keys* above) and every setlist link in them, and on MusicBrainz, gets a full card and window.
 [SCREENSHOT: V4b — a setlist.fm venue's setlists as one table]
@@ -409,6 +411,7 @@ site has its own section in ⚙️ Settings. After a press only the table shows;
 * **One request budget** with String Theory, Event Horizon and ISRC Scout: when MusicBrainz says "slow down" to one of them, all of them wait, and with String Theory installed this script's requests show in its Network log (Ctrl+Alt+N) beside his.
 * **No clashing keys, no player under the table**: while a table is shown, Event Horizon leaves its keys alone (only its on/off switch stays), and its player stops instead of playing on under the table. Its ⋯ menu gets "Open in ShowAllEntityData" and one entry per button of the page. String Theory's corner launchers step aside, and ISRC Scout's columns stay filterable.
 * **Event Horizon's pictures**: with Event Horizon installed, an artist's or label's window also shows the pictures it finds (Discogs, Deezer, Apple Music, Bandcamp, …), marked "via Event Horizon".
+* **One Discogs setup**: set a Discogs token in his "Musicbrainz Toolset" and this script reuses it when your own is empty, so you set it once. Your own token still wins, and a switch turns the sharing off.
 * **Rules borrowed with credit**: several of the new checks below (duplicate recordings, remixers, pressing plants, ℗ notices) and the global filter's query syntax come from his scripts.
 
 ### New: the sidebar, reorganised
@@ -454,6 +457,8 @@ site has its own section in ⚙️ Settings. After a press only the table shows;
 [SCREENSHOT: V13 — the global filter in query mode with its card]
 * **"Recording of" columns** on recording lists: the work each recording performs, loaded only when you ask.
 * **🧾 Activity log** (☰ SAED → Help): what the script did on this page, one line per step, with ⧉ Copy as Markdown, ready to paste into a bug report here.
+* **Which site credential is in use**: the ☰ SAED card and the 🧾 Activity log name the credential each external site is using --- your Discogs token, a token shared from majkinetor's scripts, or the script's own application; your setlist.fm key, or none --- never the value itself.
+[SCREENSHOT: V14 — the ☰ SAED card's credential rows (Discogs, setlist.fm), and the matching lines in the 🧾 Activity log]
 * **A progress card** for background jobs, and **💾 Browser cache**, which shows what the script keeps in your browser and deletes what you no longer need.
 * **The 📊 dropdown** is grouped by topic and resizable, and **typing a filter no longer freezes a big table** (on a 4,000-row page the slowest key fell from about 1.7 s to under 0.5 s).
 * **Faster page starts**: the changelog (1.75 MB) is no longer downloaded and read on every page.
