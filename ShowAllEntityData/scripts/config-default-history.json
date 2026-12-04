@@ -2,8 +2,8 @@
   "_meta": {
     "generated_by": "scripts/dump-default-history.py",
     "source": "ShowAllEntityData/ShowAllEntityData.user.js",
-    "head": "fd480b308f16df0b4de0ebcc687bf59c778b4d0d",
-    "revisions_walked": 1429
+    "head": "6b858dea399814f8220cd530855ed01e2aeda8da",
+    "revisions_walked": 1431
   },
   "changes": [
     {
@@ -1239,6 +1239,7 @@
     "sa_pop_ext_favicons": true,
     "sa_pop_ext_ttl_hours": 168,
     "sa_pop_ext_discogs_token": "",
+    "sa_discogs_reuse_majkinetor_token": true,
     "sa_pop_ext_setlistfm_key": "",
     "sa_yt_play_in_place": true,
     "sa_yt_stills": true,
