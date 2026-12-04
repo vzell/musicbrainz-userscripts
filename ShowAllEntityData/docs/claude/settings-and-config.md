@@ -30,6 +30,19 @@ nothing of `secret`; and no code logs its value (the token travels only in a
 request header, never in a URL). Pinned by `config-import-export.spec.js`,
 `settings-dialog.spec.js` and three `U3:` mutations.
 
+**`_DG_APP_KEY`/`_DG_APP_SECRET` are NOT a `secret: true` setting** (2026-12-04,
+#1150): they are SAED's own registered Discogs application's consumer key and
+secret, a constant pair embedded in the script as the no-token fallback since
+api.discogs.com began refusing unauthenticated requests. They are an
+installed-app identifier, not a user's credential — deliberately shipped in the
+public source (as MagicISRC, isrchunt and majkinetor's suite do), so they are
+exported with nothing, masked by nothing, and carried in the mirror copy like
+any other code. The user-supplied `sa_pop_ext_discogs_token` and the companion
+`sa_discogs_reuse_majkinetor_token` checkbox (reuse a token the user set in
+majkinetor's suite, `localStorage['mbu.discogsToken']`; default on) sit beside
+the token in `configSchema`. Resolution order and the 401 fallback:
+docs/claude/detail-pages.md.
+
 **A default has two places it can be wrong, and changing one is how they
 drift.** The schema's `default:` is what the settings dialog shows and what
 RESET restores; an inline `Lib.settings.sa_X || literal` is what applies when

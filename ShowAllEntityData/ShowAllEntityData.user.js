@@ -6342,11 +6342,32 @@
             type: 'text',
             default: '',
             secret: true,
-            description: 'Empty by default: Discogs links get their card from Discogs\' public API anyway, at most ' +
-                         '25 requests a minute (one every 2.5 seconds). With your own token (discogs.com → Settings ' +
-                         '→ Developers → "Generate new token") Discogs allows 60 a minute, so cards come faster. The ' +
-                         'token is sent only to api.discogs.com, is never written to a saved configuration file, and ' +
-                         'a loaded configuration file leaves it as it is.'
+            description: 'Optional. Since December 2026 Discogs\' API refuses requests that carry no credentials, so ' +
+                         'this script now identifies itself with its own Discogs application and Discogs links keep ' +
+                         'working with nothing to set up — but every user without a token shares that one application\'s ' +
+                         'budget of 60 requests a minute. With your own token (discogs.com → Settings → Developers → ' +
+                         '"Generate new token") you get your own private 60 a minute, so cards and tables come faster ' +
+                         'when Discogs is busy. The token is sent only to api.discogs.com, is never written to a saved ' +
+                         'configuration file, and a loaded configuration file leaves it as it is.'
+        },
+
+        // #1150 / MetaBrainz 816166: majkinetor's "Musicbrainz Toolset" stores
+        // its Discogs token in the page's own localStorage under
+        // `mbu.discogsToken` (the shared `mbu.*` convention) so all his scripts
+        // reuse one setup. When this is on and this script's own token above is
+        // empty, SAED reuses that token too (`_extDiscogsSharedToken()`), so a
+        // user who runs both configures it once. Only has an effect on
+        // musicbrainz.org (localStorage is per-origin) and when majkinetor's
+        // suite is installed and a token was saved there.
+        sa_discogs_reuse_majkinetor_token: {
+            label: 'Reuse a Discogs token from majkinetor\'s scripts',
+            type: 'checkbox',
+            default: true,
+            description: 'On by default. If you also run majkinetor\'s "Musicbrainz Toolset" and set a Discogs token ' +
+                         'there (Platform Check → Authentication), this script reuses it when its own token above is ' +
+                         'empty, so you configure it only once. Your own token above always wins. This reads a value ' +
+                         'the other scripts store in the page, and it only works on musicbrainz.org. Turn it off to ' +
+                         'keep this script\'s Discogs token strictly its own.'
         },
 
         // setlist.fm's API key (branch B, vzell 2026-10-29: "Official API with
@@ -21998,7 +22019,7 @@
         if (st && st.status === 'failed') {
             return thumbOnly(`Discogs did not answer (${st.detail}). Showing the 150 px thumbnail.`, () => _fiLoad(_DG_FI, row, true));
         }
-        const spacing = _extDiscogsToken() ? 'about 1 s with your token' : 'about 2.5 s; 1 s with a Discogs token';
+        const spacing = _extDiscogsHasCred() ? 'about 1 s' : 'about 2.5 s; 1 s with a Discogs token';
         return thumbOnly(`Loading the full size from Discogs… one request for this one (${spacing}).`, null);
     }
 
@@ -22062,7 +22083,7 @@
         },
         peekSaved: (rows) => _dgFiPeek(rows),
         spacingS: () => _extSpacingMs('api.discogs.com') / 1000,
-        tokenSpacingS: () => (_extDiscogsToken() ? 0 : 1),
+        tokenSpacingS: () => (_extDiscogsHasCred() ? 0 : 1),
         kept: () => {
             const h = Math.round(_extTtlMs() / 3600000);
             return h % 24 ? `${h} hours` : h === 168 ? 'a week' : `${h / 24} days`;
@@ -23375,7 +23396,7 @@
     async function _dgBcRun({ anchor = null } = {}) {
         if (!_dgMbOn() || _dgBc.running || _dgMb.running) return;
         await _dgMbLoadOwn();
-        const cap = Lib.settings.sa_pop_ext_discogs_token ? _DG_BC_PER_PRESS_TOKEN : _DG_BC_PER_PRESS;
+        const cap = _extDiscogsHasCred() ? _DG_BC_PER_PRESS_TOKEN : _DG_BC_PER_PRESS;
         const todo = _dgBcTodo().slice(0, cap);
         if (!todo.length) { _dgMbUpdateHdrBtns(); return; }
         _dgBcRegisterProvider();
@@ -23557,7 +23578,7 @@
         const btns = document.querySelectorAll('.mb-dgbc-col-hdr-btn');
         if (!btns.length) return;
         const n = _dgBc.running ? 0 : _dgBcTodo().length;
-        const cap = Lib.settings.sa_pop_ext_discogs_token ? _DG_BC_PER_PRESS_TOKEN : _DG_BC_PER_PRESS;
+        const cap = _extDiscogsHasCred() ? _DG_BC_PER_PRESS_TOKEN : _DG_BC_PER_PRESS;
         btns.forEach(b => {
             if (_dgBc.running) {
                 b.textContent = `■ ${_dgBc.done + _dgBc.failed} / ${_dgBc.total}`;
@@ -23688,9 +23709,9 @@
             const sec = Math.round(ms / 1000);
             return sec < 90 ? `${sec} s` : `${Math.floor(sec / 60)} min${sec % 60 ? ` ${sec % 60} s` : ''}`;
         };
-        const token = !!_extDiscogsToken();
+        const fast = _extDiscogsHasCred();
         return `${what} from Discogs' API, 100 a request: ${pages} request${pages === 1 ? '' : 's'}, about ` +
-            `${t(pages * (token ? 1000 : 2500))}${token ? ' with your token' : ` (about ${t(pages * 1000)} with a Discogs token)`}.`;
+            `${t(pages * (fast ? 1000 : 2500))}${fast ? '' : ` (about ${t(pages * 1000)} with a Discogs token)`}.`;
     }
 
     /**
@@ -23704,7 +23725,7 @@
      * @returns {string}
      */
     function _dgCostPer(what, unit, example) {
-        const spacing = _extDiscogsToken() ? 'a request a second with your token'
+        const spacing = _extDiscogsHasCred() ? 'a request a second'
             : 'a request every 2.5 seconds (a second with a Discogs token)';
         return `${what} from Discogs' API: one request per 100 ${unit}, ${spacing} (${example}).`;
     }
@@ -92686,17 +92707,79 @@
     }
 
     /**
+     * A Discogs token the user set in majkinetor's "Musicbrainz Toolset"
+     * (Platform Check → Authentication), shared across that suite in the
+     * page's own `localStorage` under `mbu.discogsToken` (JSON-encoded, the
+     * `mbu.*` convention) — reused here when
+     * `sa_discogs_reuse_majkinetor_token` is on and this script's own token
+     * (`_extDiscogsToken()`) is empty, so one setup serves both. `localStorage`
+     * is per-origin, so this only yields a value on musicbrainz.org, where
+     * majkinetor's scripts write it; on every other host it is '' — the same
+     * limit his suite has. Any missing value or parse error is swallowed to ''.
+     *
+     * @returns {string}
+     */
+    function _extDiscogsSharedToken() {
+        if (Lib.settings.sa_discogs_reuse_majkinetor_token === false) return '';
+        try {
+            const raw = window.localStorage.getItem('mbu.discogsToken');
+            if (!raw) return '';
+            const v = JSON.parse(raw);
+            return typeof v === 'string' ? v.trim() : '';
+        } catch (e) {
+            return '';
+        }
+    }
+
+    /**
+     * Whether ANY Discogs credential is available — this script's own token,
+     * the shared majkinetor token, or the baked-in SAED app key+secret
+     * (`_DG_APP_KEY`/`_DG_APP_SECRET`). Since 2026-12 api.discogs.com refuses a
+     * request with none (HTTP 401), and a request with any of them is allowed
+     * 60 a minute instead of 25, so this — not the bare personal token — drives
+     * the request spacing (`_extSpacingMs()`) and the cost estimates.
+     *
+     * @returns {boolean}
+     */
+    function _extDiscogsHasCred() {
+        return !!(_extDiscogsToken() || _extDiscogsSharedToken() || (_DG_APP_KEY && _DG_APP_SECRET));
+    }
+
+    /**
+     * Which Discogs credential a request is using RIGHT NOW, for the site
+     * credential indicator (`_EXT_CRED_SITES`): the SAED card's "Discogs" row
+     * and the one activity-log line. The order mirrors `_extDiscogsHeaders()`
+     * exactly — own token, else majkinetor's shared token, else the baked-in
+     * app key, else nothing (only if the app constants are blanked). Never the
+     * value, only which one. `shared` can only occur on musicbrainz.org
+     * (localStorage is per-origin), so on other hosts it is own / app / none.
+     *
+     * @returns {{source: string, label: string, tag: string, pill: string, note: string, log: string}}
+     */
+    function _extDiscogsCredState() {
+        if (_extDiscogsToken()) return { source: 'own', label: 'Your own token', tag: 'your token', pill: 'ok',
+            note: 'private · 60/min', log: 'using your own token (private, 60/min).' };
+        if (_extDiscogsSharedToken()) return { source: 'shared', label: 'majkinetor’s token', tag: 'majkinetor’s', pill: 'blue',
+            note: 'shared via majkinetor · 60/min', log: 'using majkinetor’s shared token (60/min).' };
+        if (_DG_APP_KEY && _DG_APP_SECRET) return { source: 'app', label: 'This script’s app key', tag: 'app key', pill: 'amber',
+            note: 'built-in, shared by all users · 60/min', log: 'using this script’s own app key (shared, 60/min).' };
+        return { source: 'none', label: 'No credential', tag: 'none', pill: 'alert',
+            note: 'Discogs will refuse — add a token in Settings', log: 'no credential — requests refused (401). Add a token in Settings.' };
+    }
+
+    /**
      * How far apart one host's requests go, ms: `_EXT_SPACING_MS`, except
-     * Discogs' API, which allows 25 requests a minute without a token (its
-     * own `X-Discogs-Ratelimit: 25`, U0 X4) and 60 with one (the same
-     * header with `Authorization: Discogs token=…`, probed by the user with
-     * their token 2026-10-08 12:09Z): 2.5 s, or 1 s with the token.
+     * Discogs' API, which allows 25 requests a minute without a credential
+     * (its own `X-Discogs-Ratelimit: 25`, U0 X4) and 60 with one (the same
+     * header with `Authorization: Discogs token=…` or `key=…, secret=…`,
+     * probed by the user with their token 2026-10-08 12:09Z): 2.5 s, or 1 s
+     * with any credential (`_extDiscogsHasCred()`).
      *
      * @param {string} host
      * @returns {number}
      */
     function _extSpacingMs(host) {
-        if (host === 'api.discogs.com') return _extDiscogsToken() ? 1000 : 2500;
+        if (host === 'api.discogs.com') return _extDiscogsHasCred() ? 1000 : 2500;
         return _EXT_SPACING_MS;
     }
 
@@ -94462,7 +94545,17 @@
         const rec = _extApiRecord(t, res.status, siteName);
         if (checkedBy) Object.assign(rec, { state: 'checked', checkedBy });
         else if (res.status === 404 || res.status === 410) Object.assign(rec, { state: 'dead', note: deadNote });
-        else rec.state = 'http';
+        else {
+            rec.state = 'http';
+            // Discogs refuses an unauthenticated request with 401 (since
+            // 2026-12). Normally this script's own app credentials prevent it,
+            // so a 401 means those are blanked/rejected: say what to do rather
+            // than show a bare "HTTP 401" card.
+            if (res.status === 401 && siteName === 'Discogs') {
+                rec.note = 'Discogs now requires requests to be authenticated. This usually works with no setup; ' +
+                    'if it keeps failing, add your own Discogs token in Settings (“Discogs personal access token”).';
+            }
+        }
         return { ok: true, data: rec };
     }
 
@@ -95684,6 +95777,75 @@
     /** What the card and the window say while no key is set. */
     const _EXT_SFM_NO_KEY = 'setlist.fm is read through its API, which needs your own key: ' +
         'Settings → "setlist.fm API key" (free at setlist.fm → Settings → API)';
+
+    /**
+     * Which setlist.fm credential a request is using, for the site credential
+     * indicator (`_EXT_CRED_SITES`). setlist.fm has no built-in key and no
+     * shared-token path, so it is either the user's own key or nothing (and
+     * with nothing the reader bails before a request, so the log line below
+     * fires only for `own`; the card still shows `none`). Never the value.
+     *
+     * @returns {{source: string, label: string, tag: string, pill: string, note: string, log: string}}
+     */
+    function _extSfmCredState() {
+        if (_extSfmKey()) return { source: 'own', label: 'Your own key', tag: 'your key', pill: 'ok',
+            note: 'per-user key', log: 'using your own key.' };
+        return { source: 'none', label: 'No key', tag: 'no key', pill: 'alert',
+            note: 'setlist.fm won’t answer — add a key in Settings', log: 'no key set — setlist.fm won’t answer. Add a key in Settings.' };
+    }
+
+    /**
+     * The external sites that use a credential, each plugging one "what am I
+     * using now" function into this one registry. The SAED card shows a row
+     * per entry (`_extCredCardRows()`), and the activity log names each one at
+     * startup (`_extCredLogStartup()`). A future keyed site is added here with
+     * its own `state()`; nothing else in the card or log needs to change.
+     * @type {Array<{name: string, apiHost: string, state: function(): object}>}
+     */
+    const _EXT_CRED_SITES = [
+        { name: 'Discogs', apiHost: 'api.discogs.com', state: _extDiscogsCredState },
+        { name: 'setlist.fm', apiHost: 'api.setlist.fm', state: _extSfmCredState },
+    ];
+
+    /** API hosts whose credential line has been written to the log this page. */
+    const _extCredLogged = new Set();
+
+    /**
+     * Writes one activity-log line per keyed site naming the credential it is
+     * set up to use. Called at the foot of the IIFE (document-idle), so it is
+     * reliable regardless of whether any request is ever made: a Discogs
+     * preview served from the IndexedDB cache makes NO network request, so a
+     * request-time log would never fire for it (observed by vzell, 2026-12-04
+     * — a cached Discogs link left the log empty). Always `info`: a missing
+     * credential shows as the card's alert pill, not a per-page warning that
+     * would inflate the ☰ attention count on every load. Never the value.
+     * Idempotent (the `_extCredLogged` guard), so a second call is a no-op.
+     *
+     * @returns {void}
+     */
+    function _extCredLogStartup() {
+        _EXT_CRED_SITES.forEach(site => {
+            if (_extCredLogged.has(site.apiHost)) return;
+            _extCredLogged.add(site.apiHost);
+            Lib.info('ext', `${site.name}: ${site.state().log}`);
+        });
+    }
+
+    /**
+     * The SAED identity card's credential rows (`_saedCardHtml()`): one
+     * `[siteName, valueHtml]` pair per `_EXT_CRED_SITES` entry — the credential
+     * in words, a colour-coded pill, and a muted note — accurate for the host
+     * the card is shown on.
+     *
+     * @returns {Array<[string, string]>}
+     */
+    function _extCredCardRows() {
+        return _EXT_CRED_SITES.map(site => {
+            const st = site.state();
+            const pill = `<span class="mb-cred-pill mb-cred-${st.pill}">${_mbttEscape(st.tag)}</span>`;
+            return [site.name, `${_mbttEscape(st.label)}${pill}<span class="mb-cred-note">${_mbttEscape(st.note)}</span>`];
+        });
+    }
 
     /**
      * One API request, JSON, with the key; `null` for an answer the reader
@@ -97495,14 +97657,47 @@
     }
 
     /**
+     * ShowAllEntityData's own registered Discogs application
+     * (discogs.com → Settings → Developers), its consumer key and secret.
+     *
+     * Since 2026-12 api.discogs.com answers HTTP 401 to every request that
+     * carries no credentials (majkinetor's #1150; MetaBrainz community thread
+     * "Something wrong with Discogs?" 816166, confirmed 2026-12-02). A user
+     * who set no personal token still needs SOME identification, so
+     * `_extDiscogsHeaders()` sends this app's key+secret as
+     * `Authorization: Discogs key=…, secret=…` in that case. These are an
+     * installed-app IDENTIFIER, not a user password: they are deliberately
+     * embedded in a public userscript (the same model MagicISRC and isrchunt
+     * use, and majkinetor's suite), are NOT a `secret: true` setting, and give
+     * app-level read access only — no write, no account. The trade-off vzell
+     * accepted (2026-12-04): every SAED user without their own token shares
+     * this one app's 60-requests-a-minute bucket, so a personal token still
+     * buys a private, faster quota. Never majkinetor's key — SAED has its own
+     * registered app so the two quotas do not collide.
+     * @type {string}
+     */
+    const _DG_APP_KEY = 'laNovkMkgpvabXODTWzn';
+    const _DG_APP_SECRET = 'EWBedsHahbJeucxPDZovZbBgWUZsPLZC';
+
+    /**
      * The headers of every request to Discogs' API: the User-Agent Discogs
-     * requires, and the user's token when one is set (`_extDiscogsToken()`).
+     * requires, and an `Authorization` by this order (`_extDiscogsHasCred()`):
+     * the user's own token (`_extDiscogsToken()`), else a token shared from
+     * majkinetor's suite (`_extDiscogsSharedToken()`), else this script's own
+     * app key+secret (`_DG_APP_KEY`/`_DG_APP_SECRET`). A token goes as
+     * `Discogs token=…`, the app as `Discogs key=…, secret=…`; neither in a
+     * URL, so `_extGet()`'s debug line cannot show it. Only when all three are
+     * missing (app constants blanked) is no `Authorization` sent — and Discogs
+     * then answers 401 (handled with a hint, not a bare error).
      *
      * @returns {Object<string, string>}
      */
     function _extDiscogsHeaders() {
-        const token = _extDiscogsToken();
-        return { 'User-Agent': _EXT_AGENT, ...(token ? { Authorization: `Discogs token=${token}` } : {}) };
+        const base = { 'User-Agent': _EXT_AGENT };
+        const token = _extDiscogsToken() || _extDiscogsSharedToken();
+        if (token) return { ...base, Authorization: `Discogs token=${token}` };
+        if (_DG_APP_KEY && _DG_APP_SECRET) return { ...base, Authorization: `Discogs key=${_DG_APP_KEY}, secret=${_DG_APP_SECRET}` };
+        return base;
     }
 
     /**
@@ -112604,6 +112799,7 @@ ${sections.join('\n')}
             ['Runs in', info.scriptHandler ? `${_mbttEscape(info.scriptHandler)} <code>${_mbttEscape(info.version || '')}</code>` : ''],
             ['Browser', browser ? _mbttEscape(browser) : ''],
             ['Author', _mbttEscape(script.author || 'vzell')],
+            ..._extCredCardRows(),
             ['Written with', 'AI help from Claude (Anthropic)'],
         ].filter(([, v]) => v);
         return `<div class="mb-tt-title">${_mbttEscape(script.name || SCRIPT_NAME)}</div>`
@@ -126287,6 +126483,27 @@ a { color: #1565c0; }`;
         }
         table.mb-saed-card td { padding: 1px 0; }
         table.mb-saed-card code { font-family: ui-monospace, Consolas, "Liberation Mono", monospace; font-size: 0.92em; }
+        /* Site credential indicator rows (Discogs, setlist.fm, …): a colour-
+           coded pill after the credential, a muted note under it. */
+        table.mb-saed-card .mb-cred-pill {
+            display: inline-block;
+            margin-left: 6px;
+            border: 1px solid currentColor;
+            border-radius: 999px;
+            padding: 0 6px;
+            font-family: ui-sans-serif, "Segoe UI", Helvetica, Arial, sans-serif;
+            font-size: 0.66em;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            vertical-align: 1px;
+            white-space: nowrap;
+        }
+        table.mb-saed-card .mb-cred-pill.mb-cred-ok { color: #3f7a3a; }
+        table.mb-saed-card .mb-cred-pill.mb-cred-blue { color: #2f5f9e; }
+        table.mb-saed-card .mb-cred-pill.mb-cred-amber { color: #9a6a00; }
+        table.mb-saed-card .mb-cred-pill.mb-cred-alert { color: #9b2218; }
+        table.mb-saed-card .mb-cred-note { display: block; color: #7a6d5c; font-style: italic; font-size: 0.86em; }
 
         /* Multi-sort column group tinting — two alternating shades per priority, semi-transparent   */
         /* so even/odd zebra striping remains visible underneath.                                    */
@@ -199204,6 +199421,14 @@ a { color: #1565c0; }`;
     // the migration notice in the startup block.
     _seedNewTableRows();
     if (document.readyState !== 'loading') _showTableSeedNotice();
+
+    // Name each keyed site's credential in the activity log, once per page.
+    // HERE, at the foot, for the same TDZ reason as `_seedNewTableRows()`:
+    // `_EXT_CRED_SITES` is a `const` declared tens of thousands of lines above
+    // but far below the startup block. At startup rather than per request,
+    // because a Discogs preview served from the IndexedDB cache makes no
+    // request (see `_extCredLogStartup()`).
+    _extCredLogStartup();
 
     // ── Test-mode debug hook (__saTest) ─────────────────────────────────────
     // Introspection surface for the Playwright test harness (see

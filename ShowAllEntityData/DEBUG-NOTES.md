@@ -32101,3 +32101,39 @@ icon and the tick-filter, and is mutation-verified by hand (a planted
 Juchify-dropping allowlist in `_isrcScoutLinkPlatform()` fails it; reverted
 byte-clean). A live re-check waits on MB data (`/ws/2/url?query=juchify.com` is
 `count 0`). No change to `ShowAllEntityData.user.js` (docs/harness/test only).
+
+## 2026-12-04 — G8 fixed: the injected probe was wiped by a MB sub-lookup's repaint, not the 15 s record (feat/discogs-401-auth-fallback)
+
+Env: 2026-12-04T03:00+01:00 · petri · WSL2 Ubuntu 24.04 (Linux 6.18.58.1) · Playwright Chromium, no Tampermonkey (GM stubs)
+
+The `popup-ext.spec.js` "G8: before the record has arrived, a link in a Discogs
+window opens in the window" flake (noted 2026-11-23 above as timing-dependent:
+passed under `test:full`'s 12 workers, failed isolated) is now understood and
+fixed test-side. Root cause from a trace of the isolated failure: the test
+injects `<a id="g8-probe" target="_blank">` into `#mb-dp-dialog .mb-dp-area`
+(3020 ms) and clicks it (3032 ms), but the probe was already gone. It is NOT
+the 15 s-held release answer — the GM stub delays EVERY matching request
+(`gmStubs.js` `setTimeout(…, delayMs)`), so at 3 s the record genuinely is not
+back. A one-shot `console.warn(new Error().stack)` planted in `_dpAreaRepaint`
+(reverted) caught the wiper: `_mbLoad`'s `notify()` (its `st.listeners.forEach`,
+~line 84226) → the dialog's `repaint` closure (line 49202) → `_dpAreaRepaint`,
+which does `area.innerHTML = …` and so drops the probe. Opening a Discogs
+window registers `_dpDialog.repaint` as a listener on a MusicBrainz sub-lookup;
+that lookup resolved from IndexedDB ~7 ms after open and repainted the loading
+window. Under load the resolve lands after the click (hence the pass); isolated
+it lands in the 7 ms gap.
+
+The repaint is legitimate (the window updates as its parts arrive); the test
+was fragile because it injects a foreign node into product-owned DOM that the
+product rightly rebuilds. Fix (`popup-ext.spec.js` only, no userscript change):
+keep the probe present across repaints with a `MutationObserver` on
+`document.body` that re-appends `#g8-probe` into the current
+`#mb-dp-dialog .mb-dp-area` whenever it is missing, disconnected right after the
+click. The click stays a REAL (trusted) Playwright click on purpose — the
+"no new tab" `page.on('popup')` assertion only has teeth for a user gesture; a
+synthetic `.click()` on a `target=_blank` anchor would be popup-blocked and
+pass vacuously. Verified: 5/5 isolated (`--repeat-each=5 --workers=1`, ~2.4 s
+each) where it reliably failed; and still FAILS under the existing
+`non-mb-coverage-gaps.json` "G8" mutation (drops `_extDgDrill()` → the bare
+early return = the old bug), so the guarantee's teeth are intact. Live file
+restored and hash-verified by `mutation-check.py`.

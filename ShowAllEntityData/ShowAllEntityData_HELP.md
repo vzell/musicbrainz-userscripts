@@ -3472,13 +3472,18 @@ once and without Tampermonkey asking first:
   what is loaded; a click on a chip keeps only that format, Ctrl-click adds
   another, and past ten formats *+N more* shows the rest. A release without a
   picture keeps an empty square, so every row is as high. Every list is kept for 7 days, like the card: a later
-  window shows it without asking again (hatched in the bar). Discogs allows a
-  request every 2.5 seconds; with your own **Discogs personal access token**
-  (⚙️ Settings → 🔎 EXTERNAL LINK PREVIEWS → *Discogs personal access token*;
-  on discogs.com: Settings → Developers → *Generate new token*) it allows one
-  a second. The token is sent only to Discogs, shows as dots in the settings,
-  is never written into a saved configuration file, and loading one leaves
-  your token as it is.
+  window shows it without asking again (hatched in the bar). Since December
+  2026 Discogs' API refuses requests that carry no login, so the script now
+  identifies itself with its own Discogs application — Discogs links keep
+  working with nothing to set up, one request a second. With your own
+  **Discogs personal access token** (⚙️ Settings → 🔎 EXTERNAL LINK PREVIEWS →
+  *Discogs personal access token*; on discogs.com: Settings → Developers →
+  *Generate new token*) you get your own private budget instead of sharing the
+  script's. If you also run majkinetor's Musicbrainz Toolset and set a Discogs
+  token there, the switch *Reuse a Discogs token from majkinetor's scripts*
+  (on) lets this script reuse it when its own is empty. The token is sent only
+  to Discogs, shows as dots in the settings, is never written into a saved
+  configuration file, and loading one leaves your token as it is.
 
   **setlist.fm** (a setlist, an artist's setlists, a venue) is read through
   setlist.fm's own API, which needs a free key of your own: ⚙️ Settings → 🔎
@@ -3533,6 +3538,13 @@ once and without Tampermonkey asking first:
   also shows what its page adds to the API: the address, when it opened (or
   was open), other names, its web links and the attendances.
   Without a key, setlist.fm links keep the plain web-page card.
+
+  **Which credential a site is using.** The ☰ SAED hover card shows, for each
+  site that needs one, which credential it is using right now — Discogs (your
+  own token, a token shared from majkinetor's scripts, or the script's own
+  application) and setlist.fm (your own key, or none) — and the 🧾 Activity log
+  notes it once for each site when the page loads, so you can open the log and
+  read it there too. Only ever which credential, never its value.
 
   A **Wikidata** item's window shows its statements (born, place of birth,
   occupation, genres, instruments, labels, awards …; the others folded under

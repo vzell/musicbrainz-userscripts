@@ -784,8 +784,8 @@
         "why": "Discogs requires an identifying User-Agent (U0 X4).",
         "edits": [
             {
-                "find": "        return { 'User-Agent': _EXT_AGENT, ...(token ? { Authorization: `Discogs token=${token}` } : {}) };",
-                "replace": "        return { ...(token ? { Authorization: `Discogs token=${token}` } : {}) };"
+                "find": "        const base = { 'User-Agent': _EXT_AGENT };",
+                "replace": "        const base = {};"
             }
         ],
         "spec": "tests/fixtures/popup-ext.spec.js",
@@ -794,11 +794,11 @@
     },
     {
         "name": "U3: Discogs' API is asked as often as any other host",
-        "why": "Without a token Discogs allows 25 requests a minute (X-Discogs-Ratelimit, U0 X4): 2.5 s apart.",
+        "why": "With any credential (the app key counts) Discogs allows 60 requests a minute (X-Discogs-Ratelimit, U0 X4): 1 s apart, not 2.5.",
         "edits": [
             {
-                "find": "        if (host === 'api.discogs.com') return _extDiscogsToken() ? 1000 : 2500;\n",
-                "replace": ""
+                "find": "        if (host === 'api.discogs.com') return _extDiscogsHasCred() ? 1000 : 2500;",
+                "replace": "        if (host === 'api.discogs.com') return 2500;"
             }
         ],
         "spec": "tests/fixtures/popup-ext.spec.js",
@@ -836,8 +836,8 @@
         "why": "With a token Discogs allows 60 requests a minute (answer 3); the reader sends it as Authorization: Discogs token=….",
         "edits": [
             {
-                "find": "...(token ? { Authorization: `Discogs token=${token}` } : {})",
-                "replace": "...{}"
+                "find": "        if (token) return { ...base, Authorization: `Discogs token=${token}` };",
+                "replace": "        if (token) return { ...base };"
             }
         ],
         "spec": "tests/fixtures/popup-ext.spec.js",
@@ -1627,6 +1627,97 @@
         "spec": "tests/fixtures/popup-ext.mobile.spec.js",
         "project": "chromium-mobile",
         "grep": "a tap opens a Discogs artist",
+        "expect": "fail"
+    },
+    {
+        "name": "Discogs: no app-key fallback when no token is set",
+        "why": "Since 2026-12 Discogs refuses an unauthenticated request (#1150), so with no personal token _extDiscogsHeaders() must send the script's own app key+secret. Dropping that line leaves the request unauthenticated and the card never loads.",
+        "edits": [
+            {
+                "find": "        if (_DG_APP_KEY && _DG_APP_SECRET) return { ...base, Authorization: `Discogs key=${_DG_APP_KEY}, secret=${_DG_APP_SECRET}` };\n",
+                "replace": ""
+            }
+        ],
+        "spec": "tests/fixtures/popup-ext.spec.js",
+        "grep": "its own app key when no token is set",
+        "expect": "fail"
+    },
+    {
+        "name": "Discogs: shared majkinetor token read even when the reuse setting is off",
+        "why": "_extDiscogsSharedToken() reads mbu.discogsToken only when sa_discogs_reuse_majkinetor_token is on. Removing the gate reads another script's stored token even after the user turned sharing off.",
+        "edits": [
+            {
+                "find": "        if (Lib.settings.sa_discogs_reuse_majkinetor_token === false) return '';\n",
+                "replace": ""
+            }
+        ],
+        "spec": "tests/fixtures/popup-ext.spec.js",
+        "grep": "ignores the shared majkinetor token when the reuse setting is off",
+        "expect": "fail"
+    },
+    {
+        "name": "Discogs: the shared majkinetor token is never read",
+        "why": "When the user has no own token but set one in majkinetor's Platform Check, _extDiscogsHeaders() reuses it (one setup serves both). Dropping _extDiscogsSharedToken() from the token resolution falls through to the app key and ignores the shared token.",
+        "edits": [
+            {
+                "find": "        const token = _extDiscogsToken() || _extDiscogsSharedToken();",
+                "replace": "        const token = _extDiscogsToken();"
+            }
+        ],
+        "spec": "tests/fixtures/popup-ext.spec.js",
+        "grep": "reuses a token shared by majkinetor",
+        "expect": "fail"
+    },
+    {
+        "name": "Credential indicator: the SAED card shows no credential rows",
+        "why": "The site credential indicator adds a row per keyed site to the SAED identity card (_extCredCardRows()). Dropping it leaves a user with no way to see which Discogs/setlist.fm credential is in use.",
+        "edits": [
+            {
+                "find": "            ..._extCredCardRows(),\n",
+                "replace": ""
+            }
+        ],
+        "spec": "tests/fixtures/popup-ext.spec.js",
+        "grep": "the SAED card names each site",
+        "expect": "fail"
+    },
+    {
+        "name": "Credential indicator: the activity log never names the credential",
+        "why": "_extCredLogStartup() runs at the foot of the IIFE and writes one activity-log line per keyed site naming the credential it is set up to use. It is at startup, not per request, because a Discogs preview served from the IndexedDB cache makes no request. Dropping the call leaves the log silent about which credential each site uses.",
+        "edits": [
+            {
+                "find": "    _extCredLogStartup();\n",
+                "replace": ""
+            }
+        ],
+        "spec": "tests/fixtures/popup-ext.spec.js",
+        "grep": "names each site credential at startup",
+        "expect": "fail"
+    },
+    {
+        "name": "Credential indicator: the shared majkinetor token is not named in the card",
+        "why": "_extDiscogsCredState() reports the shared majkinetor token when the own token is empty, matching _extDiscogsHeaders()' order. Skipping that branch makes the card claim the app key when the shared token is actually in use.",
+        "edits": [
+            {
+                "find": "if (_extDiscogsSharedToken()) return { source: 'shared'",
+                "replace": "if (false) return { source: 'shared'"
+            }
+        ],
+        "spec": "tests/fixtures/popup-ext.spec.js",
+        "grep": "shows majkinetor",
+        "expect": "fail"
+    },
+    {
+        "name": "Credential indicator: setlist.fm's own key is not named in the card",
+        "why": "_extSfmCredState() reports the user's setlist.fm key when set. Skipping that branch makes the card claim no key even when one is configured.",
+        "edits": [
+            {
+                "find": "if (_extSfmKey()) return { source: 'own', label: 'Your own key'",
+                "replace": "if (false) return { source: 'own', label: 'Your own key'"
+            }
+        ],
+        "spec": "tests/fixtures/popup-ext.spec.js",
+        "grep": "the SAED card names each site",
         "expect": "fail"
     }
 ]

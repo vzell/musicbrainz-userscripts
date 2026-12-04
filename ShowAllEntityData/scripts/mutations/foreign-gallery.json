@@ -130,16 +130,16 @@
         "expect": "fail"
     },
     {
-        "name": "Discogs: the token's pace is not named",
-        "why": "Without a token the button says what the run would cost with one.",
+        "name": "Discogs: a token speed-up is named when there is none",
+        "why": "With no personal token the app key already runs at 60 a minute, so a token would not be faster and the button names no token speed-up; claiming tokenSpacingS 1 would wrongly add a 'with a Discogs token' line.",
         "edits": [
             {
-                "find": "        tokenSpacingS: () => (_extDiscogsToken() ? 0 : 1),",
-                "replace": "        tokenSpacingS: () => 0,"
+                "find": "        tokenSpacingS: () => (_extDiscogsHasCred() ? 0 : 1),",
+                "replace": "        tokenSpacingS: () => 1,"
             }
         ],
         "spec": "tests/fixtures/foreign-gallery.spec.js",
-        "grep": "versions without a token",
+        "grep": "versions without a personal token",
         "expect": "fail"
     },
     {

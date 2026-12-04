@@ -87,10 +87,16 @@ changes is the other user), both parts optional and unset everywhere else:
 - `pageRequest(p, def)` may return `fetchText()`: the loop calls it instead
   of `fetchHtml()` (a same-origin `fetch()`). `_dgFetchText()` goes through
   `_extGet()` — GM_xmlhttpRequest (`@connect api.discogs.com`), the host's
-  gate (`_extSpacingMs()`: 2.5 s apart without a token, 1 s with one), the
-  User-Agent and token (`_extDiscogsHeaders()`); any answer but 200 throws an
-  error with `status`, so the loop records a failed page as for any HTTP
-  error.
+  gate (`_extSpacingMs()`: 2.5 s apart with no credential, 1 s with any), the
+  User-Agent and the `Authorization` (`_extDiscogsHeaders()`); any answer but
+  200 throws an error with `status`, so the loop records a failed page as for
+  any HTTP error. Since 2026-12 api.discogs.com answers 401 to an
+  unauthenticated request, so `_extDiscogsHeaders()` always sends SOME
+  credential: the user's token, a token shared from majkinetor's suite
+  (`localStorage['mbu.discogsToken']`, `sa_discogs_reuse_majkinetor_token`),
+  or this script's own app key+secret (`_DG_APP_KEY`/`_DG_APP_SECRET`). The
+  resolution order and the embedded-not-secret app key are in
+  docs/claude/detail-pages.md ("The credential: `_extDiscogsHeaders()`").
 - `features.pageCountAsync(def)`: asked in the page-count step, BEFORE the
   gates, so "⚠️ High Page Count" sees the real number (Springsteen 68 > 50).
   `_dgPageCount()` reads `pagination.pages` of page 1, capped by the
@@ -997,8 +1003,10 @@ A Discogs table with an Image column gets the foreign tables' 🖼 gallery
 (docs/claude/artwork-caa-eaa.md, "The table-wide 🖼 gallery on the foreign
 tables"): `_DG_FI`'s `peekSaved()` is `_dgFiPeek()` (the link previews'
 records are in the detail-page database as `mb:<key>`), `spacingS()` is
-`_extSpacingMs('api.discogs.com')`, and without a token the button names
-the token's pace too. On a multi-table page (dg-release) only the sub-table
+`_extSpacingMs('api.discogs.com')`, and `tokenSpacingS()` names a token's
+pace only when it would be FASTER — since the app-key fallback already runs
+at 60 a minute (`_extDiscogsHasCred()`), a no-personal-token button names no
+token speed-up. On a multi-table page (dg-release) only the sub-table
 with images (Other versions) gets one.
 
 ## A release's Tracks view (dg-release, 2026-11-04)

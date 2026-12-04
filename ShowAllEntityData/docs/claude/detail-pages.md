@@ -2946,20 +2946,60 @@ subdomain, matched by `endsWith`), so a hover loads them from the first time.
   `_DP_SITES['www.discogs.com']` (`setting: null`, `extRoot: '#app,
   #page_content'`, the React and the older layout) limits it to the table and
   Discogs' content. See docs/claude/discogs.md.
-- **The token: `sa_pop_ext_discogs_token`** (text, default empty), read by
-  `_extDiscogsToken()` (trimmed) and sent ONLY as `Authorization: Discogs
-  token=…` to api.discogs.com — never in a URL, so `_extGet()`'s debug line
-  cannot show it. It is the first **`secret: true`** setting, a new rule
+- **The credential: `_extDiscogsHeaders()`.** Since 2026-12 api.discogs.com
+  refuses a request that carries no credentials (HTTP 401; majkinetor's #1150,
+  MetaBrainz thread 816166, probed 2026-12-04 — no auth → 401, app key → 200,
+  `scripts/probe-discogs-app-key.py`). So `_extDiscogsHeaders()` resolves an
+  `Authorization` in this order (`_extDiscogsHasCred()` reports whether any is
+  present): (1) the user's own token `sa_pop_ext_discogs_token`
+  (`_extDiscogsToken()`, trimmed) → `Discogs token=…`; (2) a token the user set
+  in majkinetor's suite, read from the page's `localStorage['mbu.discogsToken']`
+  (`_extDiscogsSharedToken()`, JSON-decoded, only on musicbrainz.org, gated by
+  `sa_discogs_reuse_majkinetor_token`) → `Discogs token=…`; (3) this script's
+  OWN registered Discogs app `_DG_APP_KEY`/`_DG_APP_SECRET` →
+  `Discogs key=…, secret=…`. A token or key goes ONLY in the header, never a
+  URL, so `_extGet()`'s debug line cannot show it. The app key+secret are an
+  installed-app identifier, deliberately embedded (NOT a `secret: true`
+  setting) — see settings-and-config.md. A 401 with none present (the app
+  constants blanked) surfaces a "Discogs now requires authentication — add a
+  token in Settings" note, not a bare "HTTP 401" (`_extApiOutcome()`).
+  `sa_pop_ext_discogs_token` is still the first **`secret: true`** setting
   (docs/claude/settings-and-config.md): left out of the config export, never
   set or blanked by an import, and shown as dots in the dialog
   (`_maskSecretSettingInputs()`, from `_injectSettingsConfigButtons()`'s
   observer, so every entry point gets it).
+- **The credential indicator (2026-12-04, approved mockup
+  https://claude.ai/artifact/LAvnDCcmn8bqrtnQY6V7jD).** Every external site that
+  uses a credential plugs one "what am I using now" function into one registry,
+  `_EXT_CRED_SITES` (Discogs `_extDiscogsCredState()`, setlist.fm
+  `_extSfmCredState()`; a future keyed site adds its own entry). Each returns
+  `{source, label, tag, pill, note, log}` — never the value. The ☰ SAED hover
+  card shows a row per site (`_extCredCardRows()` in `_saedCardHtml()`,
+  docs/claude/toolbar-and-header-ui.md), built when the menu is created, so it
+  reflects the credential present at load and is accurate for the host it is
+  shown on (the shared `mbu.discogsToken` reads only on musicbrainz.org). The
+  activity log writes one line per site AT STARTUP — `_extCredLogStartup()` at
+  the foot of the IIFE (at the foot for the `_EXT_CRED_SITES` const's TDZ, like
+  `_seedNewTableRows()`), always `info`. **At startup, not on a request**,
+  because a Discogs preview served from the IndexedDB cache makes NO network
+  request, so a request-time log would never fire for it — observed by vzell on
+  2026-12-04: a cached Discogs link left the log empty (there was no `ext`
+  channel at all). Always `info` (not `warn` for `none`) so a missing credential
+  does not inflate the ☰ attention count on every page; the card's alert pill
+  carries that. Discogs' `_extDiscogsCredState()` order mirrors
+  `_extDiscogsHeaders()` exactly.
 
 **Tests.** The "readers of known sites (U3)" block of
 `tests/fixtures/popup-ext.spec.js` (which reader takes which link; each
 reader's card, window and dead case; the Wikipedia Live page past 512 KB
-with the site hidden; the token in the header only, the spacing either way,
-no console line with the token), `config-import-export.spec.js` (the token
+with the site hidden; the Discogs `Authorization` resolution — the app
+key+secret when no token is set, the user's token when it is, the shared
+`mbu.discogsToken` when the reuse setting is on and ignored when off — the
+header only and never a URL, the spacing either way, no console line with the
+token), the "site credential indicator" block of the same file (the SAED card
+names each site's credential — own token/key, the shared token, the app key,
+none — never the value; the activity log names each one at startup, with no
+request made; `Credential indicator:` mutations), `config-import-export.spec.js` (the token
 neither exported nor imported) and `settings-dialog.spec.js` (masked from
 both entry points). Answers are captures: `python3
 scripts/capture-ext-fixtures.py` writes `tests/fixtures/ext-*.json`

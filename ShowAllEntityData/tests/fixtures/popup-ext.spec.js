@@ -2020,7 +2020,7 @@ test.describe('readers of known sites (U3): Wikipedia, Wikidata, Discogs', () =>
         await expect(c).toContainText('Wikidata has no item Q999999999.');
     });
 
-    test('Discogs: the API with its User-Agent, no token by default, 2.5 s apart; release, master, artist, label, a missing release', async ({ page }) => {
+    test('Discogs: the API with its User-Agent, its own app key when no token is set, 1 s apart; release, master, artist, label, a missing release', async ({ page }) => {
         await openEvent(page, {
             settings: { sa_pop_ext: true },
             responses: extAnswers('discogs-release', 'discogs-master', 'discogs-artist', 'discogs-label', 'discogs-missing'),
@@ -2035,9 +2035,12 @@ test.describe('readers of known sites (U3): Wikipedia, Wikidata, Discogs', () =>
         const log = await xhrFull(page);
         expect(log.map(r => r.url)).toEqual(['https://api.discogs.com/releases/1874253']);
         expect(log[0].headers['User-Agent'], 'Discogs requires one').toMatch(/^ShowAllEntityData\//);
-        expect(log[0].headers.Authorization, 'no token set').toBeUndefined();
+        // Since 2026-12 Discogs refuses an unauthenticated request, so with no
+        // personal token the script authenticates with its own registered app
+        // key+secret (never a token=, and the secret is present).
+        expect(log[0].headers.Authorization, 'the app key+secret, not a token').toMatch(/^Discogs key=laNovkMkgpvabXODTWzn, secret=\S+$/);
         expect(await page.evaluate(() => window.__saTest.extRateSlotWaitMs('api.discogs.com')),
-            '25 a minute without a token').toBeGreaterThan(1500);
+            '60 a minute on the app key').toBeLessThanOrEqual(1000);
 
         await page.keyboard.press('Space');
         const d = dialog(page);
@@ -2084,6 +2087,107 @@ test.describe('readers of known sites (U3): Wikipedia, Wikidata, Discogs', () =>
         expect(await page.evaluate(() => window.__saTest.extRateSlotWaitMs('api.discogs.com')), '60 a minute').toBeLessThanOrEqual(1000);
         expect(lines.some(l => l.includes('api.discogs.com/releases/1874253')), 'the debug channel was on').toBe(true);
         expect(lines.filter(l => l.includes(TOKEN)), 'the token in no console line').toEqual([]);
+    });
+
+    test('Discogs reuses a token shared by majkinetor (mbu.discogsToken) when its own is empty and the setting is on', async ({ page }) => {
+        const SHARED = 'tok-from-majkinetor-platform-check';
+        await openEvent(page, {
+            // sa_discogs_reuse_majkinetor_token defaults to true; own token empty.
+            settings: { sa_pop_ext: true },
+            responses: extAnswers('discogs-release'),
+        });
+        // majkinetor's suite stores the token JSON-encoded in page localStorage.
+        await page.evaluate((v) => window.localStorage.setItem('mbu.discogsToken', JSON.stringify(v)), SHARED);
+        await addAnnotationLinks(page, [DG.release]);
+        await ctrlHover(page, probe(page, 0));
+        await expect(card(page).locator('.mb-tt-title')).toHaveText('Born To Run');
+        const log = await xhrFull(page);
+        expect(log[0].headers.Authorization, 'the shared token, not the app key').toBe(`Discogs token=${SHARED}`);
+    });
+
+    test('Discogs ignores the shared majkinetor token when the reuse setting is off, falling through to its app key', async ({ page }) => {
+        const SHARED = 'tok-from-majkinetor-platform-check';
+        await openEvent(page, {
+            settings: { sa_pop_ext: true, sa_discogs_reuse_majkinetor_token: false },
+            responses: extAnswers('discogs-release'),
+        });
+        await page.evaluate((v) => window.localStorage.setItem('mbu.discogsToken', JSON.stringify(v)), SHARED);
+        await addAnnotationLinks(page, [DG.release]);
+        await ctrlHover(page, probe(page, 0));
+        await expect(card(page).locator('.mb-tt-title')).toHaveText('Born To Run');
+        const log = await xhrFull(page);
+        expect(log[0].headers.Authorization, 'shared token ignored → app key').toMatch(/^Discogs key=laNovkMkgpvabXODTWzn, secret=\S+$/);
+        expect(log[0].headers.Authorization, 'never the shared token').not.toContain(SHARED);
+    });
+});
+
+// The site credential indicator (2026-12-04, approved mockup
+// https://claude.ai/artifact/LAvnDCcmn8bqrtnQY6V7jD): every external site that
+// uses a credential (Discogs, setlist.fm) names which one it is using, in the
+// SAED hover card (a row per site, built once when the ☰ SAED menu is created,
+// so the credential must be in place BEFORE the page loads) and in the activity
+// log (one line per site, written AT STARTUP — not on a request: a Discogs
+// preview served from the IndexedDB cache makes no request, so a request-time
+// log would never fire for it). It pins WHICH credential is shown, never that a
+// row merely exists.
+test.describe('the site credential indicator (2026-12-04)', () => {
+    // The card HTML lives in the ☰ SAED button's data-mbtt (set at creation).
+    const cardHtml = (page) => page.locator('#mb-saed-menu-btn').getAttribute('data-mbtt');
+
+    test('the SAED card names each site: your own token and your own key when both are set', async ({ page }) => {
+        await openEvent(page, {
+            press: false,
+            settings: { sa_pop_ext: true, sa_pop_ext_discogs_token: 'my-personal-token',
+                sa_pop_ext_setlistfm_key: 'my-sfm-key' },
+        });
+        await page.locator('#mb-saed-menu-btn').waitFor();
+        const html = await cardHtml(page);
+        expect(html, 'Discogs: your own token').toMatch(/Discogs[\s\S]*Your own token[\s\S]*mb-cred-ok/);
+        expect(html, 'setlist.fm: your own key').toMatch(/setlist\.fm[\s\S]*Your own key[\s\S]*mb-cred-ok/);
+        // Never the value itself.
+        expect(html, 'no token value in the card').not.toContain('my-personal-token');
+        expect(html, 'no key value in the card').not.toContain('my-sfm-key');
+    });
+
+    test('the SAED card shows the app key for Discogs and "No key" for setlist.fm when neither is set', async ({ page }) => {
+        await openEvent(page, { press: false, settings: { sa_pop_ext: true } });
+        await page.locator('#mb-saed-menu-btn').waitFor();
+        const html = await cardHtml(page);
+        expect(html, 'Discogs falls back to the app key').toMatch(/Discogs[\s\S]*This script’s app key[\s\S]*mb-cred-amber/);
+        expect(html, 'setlist.fm has no key').toMatch(/setlist\.fm[\s\S]*No key[\s\S]*mb-cred-alert/);
+        expect(html, 'setlist.fm says it will not answer').toContain('setlist.fm won’t answer');
+    });
+
+    test('the SAED card shows majkinetor’s shared token for Discogs when its own is empty', async ({ page }) => {
+        // The card is built at load, so the shared token must be in page
+        // localStorage BEFORE the userscript runs (an init script), not after.
+        await page.addInitScript((v) => window.localStorage.setItem('mbu.discogsToken', JSON.stringify(v)), 'shared-tok');
+        await openEvent(page, { press: false, settings: { sa_pop_ext: true } });
+        await page.locator('#mb-saed-menu-btn').waitFor();
+        const html = await cardHtml(page);
+        expect(html, 'Discogs uses the shared token').toMatch(/Discogs[\s\S]*majkinetor’s token[\s\S]*mb-cred-blue/);
+        expect(html, 'not the value').not.toContain('shared-tok');
+    });
+
+    test('the activity log names each site credential at startup, with no request needed', async ({ page }) => {
+        // The lines are written at the foot of the IIFE on load, so the console
+        // listener must be attached BEFORE the page loads.
+        const logs = [];
+        page.on('console', (m) => logs.push(m.text()));
+        await openEvent(page, {
+            press: false,
+            settings: { sa_pop_ext: true, sa_pop_ext_discogs_token: 'my-personal-token',
+                sa_pop_ext_setlistfm_key: 'my-sfm-key' },
+        });
+        await page.locator('#mb-saed-menu-btn').waitFor();
+        // No Discogs or setlist.fm request was ever made on this page.
+        const dg = logs.filter(t => /Discogs: using your own token/.test(t));
+        const sfm = logs.filter(t => /setlist\.fm: using your own key/.test(t));
+        expect(dg, 'exactly one Discogs credential line at startup').toHaveLength(1);
+        expect(sfm, 'exactly one setlist.fm credential line at startup').toHaveLength(1);
+        // Never the value.
+        expect(logs.some(t => t.includes('my-personal-token')), 'no token value logged').toBe(false);
+        expect(logs.some(t => t.includes('my-sfm-key')), 'no key value logged').toBe(false);
     });
 });
 
@@ -2484,17 +2588,39 @@ test.describe('the Discogs window (2026-10-17)', () => {
         const d = dialog(page);
         const title = d.locator(':scope > div > span').first();
         await expect(title).toHaveText('Discogs release');
+        // A link as the window writes one, put into the still-loading window.
+        // The window legitimately repaints its area while it loads (a MB
+        // sub-lookup resolving from IndexedDB fires `_dpDialog.repaint()`,
+        // which rebuilds `.mb-dp-area` and so drops any node under it, the
+        // injected probe included); keep the probe present across those
+        // repaints so the real, trusted click below is not a race against one.
+        // DEBUG-NOTES G8 flake (2026-11-03): isolated the probe was wiped ~7 ms
+        // after injection, before the click resolved it, and the test passed
+        // only under test:full's load, where that repaint landed AFTER the
+        // click. A trusted click is kept on purpose: the "no new tab" popup
+        // assertion below has teeth only for a real user gesture.
         await page.evaluate((href) => {
-            const a = document.createElement('a');
-            a.id = 'g8-probe';
-            a.href = href;
-            a.target = '_blank';
-            a.textContent = 'Born To Run (master)';
-            document.querySelector('#mb-dp-dialog .mb-dp-area').appendChild(a);
+            const make = () => {
+                const a = document.createElement('a');
+                a.id = 'g8-probe';
+                a.href = href;
+                a.target = '_blank';
+                a.textContent = 'Born To Run (master)';
+                return a;
+            };
+            const place = () => {
+                const area = document.querySelector('#mb-dp-dialog .mb-dp-area');
+                if (area && !area.querySelector('#g8-probe')) area.appendChild(make());
+            };
+            place();
+            const obs = new MutationObserver(place);
+            obs.observe(document.body, { childList: true, subtree: true });
+            window.__g8obs = obs;
         }, DG.master);
         const pages = [];
         page.on('popup', (pp) => pages.push(pp.url()));
         await d.locator('#g8-probe').click();
+        await page.evaluate(() => { if (window.__g8obs) { window.__g8obs.disconnect(); delete window.__g8obs; } });
         await expect(title, 'the master, one step deeper in the same window').toHaveText('Discogs release › Discogs master');
         expect(pages, 'no new tab').toEqual([]);
     });
@@ -2806,7 +2932,10 @@ test.describe('the Discogs artist and label windows (2026-10-18)', () => {
         // Page 1 is Main only: nothing is complete yet, the button names the cost.
         await expect(disco.locator('.mb-dg-xh')).toHaveText(['Releases 100 so far', 'Appearances …', 'On releases …', 'On tracks …',
             'Unofficial …', 'Credits …']);
-        await expect(disco.getByRole('button', { name: 'Load the other 6,682 (67 requests, about 2 min 48 s)' })).toBeVisible();
+        // No personal token, but the baked-in app key runs at 60 a minute
+        // (one request a second), so 67 requests cost about 67 s, not the
+        // anonymous 2.5 s/request (2 min 48 s) of before 2026-12.
+        await expect(disco.getByRole('button', { name: 'Load the other 6,682 (67 requests, about 67 s)' })).toBeVisible();
         await expect(disco.locator('.mb-dg-bar i')).toHaveCount(68);
         await expect(disco.locator('[data-mb-dg-sec="a-credits"]')).toContainText('Not loaded yet: Discogs lists credits after the artist\'s own releases.');
         // Some of his Main entries are splits with others: the artist column is there.

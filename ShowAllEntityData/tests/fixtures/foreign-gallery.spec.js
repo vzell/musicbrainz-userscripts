@@ -383,7 +383,7 @@ test.describe('foreign gallery: discogs.com', () => {
     }
     const apiLog = (page) => page.evaluate((api) => (window.__gmXhrLog || []).map(r => r.url).filter(u => u.startsWith(api)), API);
 
-    test('versions without a token: a row read by a hover is shown; chips primary/secondary; the button names the token\'s pace and asks', async ({ page }) => {
+    test('versions without a personal token: a row read by a hover is shown; chips primary/secondary; the button runs at the app key\'s pace (no token speed-up) and asks', async ({ page }) => {
         const errors = await openDg(page, 'https://www.discogs.com/master/26725-Bruce-Springsteen-Born-To-Run', 'dg-master.html', { sa_pop_ext_discogs_token: '' });
         await page.locator('#mb-dg-root button[data-label="Show all versions"]').click();
         await waitForRenderComplete(page, { waitForAutoResize: false });
@@ -398,7 +398,10 @@ test.describe('foreign gallery: discogs.com', () => {
         await opener(page).click();
         await expect(fact(page, 'Shown')).toHaveText('1 row · 5 images');
         await expect(gal(page).locator('.mb-fgal-chip')).toHaveText(['All5', 'primary1', 'secondary4', 'Compare two']);
-        await expect(gal(page).locator('button[data-mb-fgal-act="load"]')).toHaveText(/\(about \d+ min; about \d+ min with a Discogs token\)$/);
+        // No personal token, but the baked-in app key already runs at 60 a
+        // minute, so a token would not be faster: no "with a Discogs token"
+        // speed-up is named (since 2026-12 / the app-key fallback).
+        await expect(gal(page).locator('button[data-mb-fgal-act="load"]')).toHaveText(/\(about \d+ min\)$/);
         await gal(page).locator('button[data-mb-fgal-act="load"]').click();
         await expect(gal(page).locator('.mb-fgal-ask')).toContainText(/^Read [\d,]+ Discogs records\?/);
         expect((await apiLog(page)).length, 'opening and asking request nothing').toBe(before);

@@ -14,8 +14,17 @@ Claude drafts, vzell sends.*
 Keywords: TODO (open), NEXT (the next one to start), WAIT (someone else's call, here mostly majkinetor's), DONE,
 PART (partly done, the rest left out by decision), NOT (not done, with the reason).
 
-* PICKUP HERE (2026-12-03)
+* PICKUP HERE (2026-12-04)
 
+- *Now (2026-12-04):* Discogs' API began refusing unauthenticated requests
+  (his #1150; probed on petri, no auth → 401, app key → 200). SAED only sent an
+  =Authorization= with a personal token, so Discogs previews/tables broke out of
+  the box. Adopted his pattern on =feat/discogs-401-auth-fallback= (WIP.1, not
+  merged): SAED's OWN registered Discogs app as the no-token fallback, plus
+  reuse of his shared =mbu.discogsToken= behind =sa_discogs_reuse_majkinetor_token=
+  — see [[#discogs-401-app-key][Discogs 401: SAED's own app key]] and its status
+  row. *Never his key; SAED has its own app.* Fold WIP.1 → the real version here
+  (status row + item) at merge.
 - *Now (2026-12-03):* refreshed to =291c9c5= on petri (=chore/refresh-majkinetor-291c9c5=), 636 commits past
   =8384078= (petri's clone had not followed the 2026-11-25 NB-3641 refreshes — =debug/= is not synced). Upstream
   shipped a large EH-own-view batch (full-page player #1152, collection import/export #1145, default collection per
@@ -166,6 +175,7 @@ PART (partly done, the rest left out by decision), NOT (not done, with the reaso
 | Entity pictures: EH's providers done, area map left            | DONE  | 9.99.1704     | Adoptions     |
 | Title style: guess-case lists, title-difference classes        | DONE  | 9.99.1678     | Adoptions     |
 | Links: canonical page keys; Discogs MB column barcode          | DONE  | 9.99.1702–03  | Adoptions     |
+| Discogs 401 (#1150): own app key + reuse =mbu.discogsToken=     | DONE  | WIP.1         | Adoptions     |
 | Browser check on SAED's page fetches (=mbnIsCheck=)            | DONE  | 9.99.1701     | Adoptions     |
 | Smaller adoptions                                              | TODO  | —             | Adoptions     |
 | Posts to majkinetor: fifteen posted; #938 closed               | DONE  | —             | On the record |
@@ -193,6 +203,12 @@ scripts with ST", https://github.com/majkinetor/musicbrainz-userscripts/discussi
 each, with a title; a draft under "On the record" names its title. His stance on the shared code, the same day: the
 gate's numbers are internal and may change at any time ("you shouldn't count on anything about gate"); the trace format
 is documented but "not yet stable". So SAED follows DEVELOP.md, never his constants, and keeps its copies defensive.
+
+*Keep posts to ONE line (2026-12-04)*: on
+[[https://github.com/majkinetor/musicbrainz-userscripts/issues/1160][#1160]] he said "your bot is overly verbose, this
+can fit a single line (e.g. I wont read it if it continues :)"; vzell agreed ("Noted"). Draft every post and comment to
+him as a single short line (two at the very most): the ask or fact, then stop — no background, no restating his position,
+no numbered sub-points. He will not read a long one.
 
 ** Shared conventions (agreed in #938)
 
@@ -1302,6 +1318,43 @@ CLOSED: [2026-11-20 Fri]
   old "Several links to one site" unchanged; on Born To Run's master, 🔎 242 ran (no candidates there: the four
   answered had no barcode on Discogs) and was stopped by vzell for a screenshot, which the popup called "finished,
   DONE". Fixed: a stopped run says "Stopped after k of N" (phase =stopped=), BC6 and one mutation.
+
+** DONE Discogs 401: SAED's own app key, and reuse of majkinetor's shared token
+:PROPERTIES:
+:CUSTOM_ID: discogs-401-app-key
+:END:
+
+- *Who fixes it*: *ours* (SAED's own registered Discogs application) and a
+  *shared convention* (reading majkinetor's =mbu.discogsToken=).
+- *Why now*: since 2026-12 api.discogs.com answers HTTP 401 to a request that
+  carries no credentials (his #1150; MetaBrainz thread
+  [[https://community.metabrainz.org/t/something-wrong-with-discogs/816166][816166]],
+  confirmed 2026-12-02). SAED sent an =Authorization= only when the user had
+  pasted a personal token, so with none Discogs cards, images and tables
+  silently fell back to the generic card. Probed 2026-12-04
+  (=scripts/probe-discogs-app-key.py=, petri): no auth → 401, app key → 200.
+- *What majkinetor does* (=mbuDiscogsHeaders()=, in every suite script): the
+  user's token when set, else the suite's OWN registered app
+  =Discogs key=mvCSoth…, secret=…=; the user's token lives in
+  =localStorage['mbu.discogsToken']= (JSON, the =mbu.*= convention) so all his
+  scripts reuse one setup. =mbuShared()=, Platform Check → Authentication.
+- *Fix (WIP.1)*: =_extDiscogsHeaders()= resolves =Authorization= in order —
+  (1) the user's own =sa_pop_ext_discogs_token=; (2) majkinetor's shared
+  =mbu.discogsToken= when =sa_discogs_reuse_majkinetor_token= is on and our own
+  is empty (=_extDiscogsSharedToken()=; musicbrainz.org only, localStorage is
+  per-origin); (3) SAED's OWN app =_DG_APP_KEY=/=_DG_APP_SECRET=
+  (=Discogs key=…, secret=…=). *Never majkinetor's key* — SAED registered its
+  own app so the two quotas do not collide. =_extDiscogsHasCred()= now drives
+  the spacing and the cost text (60 a minute on any credential, not just the
+  token). A 401 with none present shows a "Discogs now requires authentication"
+  note (=_extApiOutcome()=), not a bare error. The app key+secret are an
+  installed-app identifier, embedded in the source (NOT =secret: true=), the
+  same model his suite, MagicISRC and isrchunt use.
+- *Tests*: =popup-ext.spec.js= (the app key when no token, the user's token,
+  the shared token honoured when on and ignored when off) and
+  =foreign-gallery.spec.js= (no token speed-up named, the app key already runs
+  at 60 a minute); mutations =popup-ext.json= (three: app-key fallback,
+  shared-read gate, shared read) and =foreign-gallery.json= re-pointed.
 
 ** DONE The browser check on SAED's own page fetches (=mbnIsCheck=, =mbnReverify=)
 :PROPERTIES:
@@ -3649,4 +3702,3 @@ Briefly, in the order I'd do them:
 - Not worth it: settings sync, pending edits per relationship, and the release-group credit matrix are optional extras with little gain. The scrollbar gutter was already tried and dropped.
 
 My recommendation: the browser check next, starting by measuring today's behaviour. It is the only item about correctness, and it was already one of the three adoptions recommended on 2026-11-25. After it, the canonical link keys, which are cheap and visible.
-
