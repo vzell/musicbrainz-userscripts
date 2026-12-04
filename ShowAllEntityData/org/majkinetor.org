@@ -204,6 +204,12 @@ each, with a title; a draft under "On the record" names its title. His stance on
 gate's numbers are internal and may change at any time ("you shouldn't count on anything about gate"); the trace format
 is documented but "not yet stable". So SAED follows DEVELOP.md, never his constants, and keeps its copies defensive.
 
+*Keep posts to ONE line (2026-12-04)*: on
+[[https://github.com/majkinetor/musicbrainz-userscripts/issues/1160][#1160]] he said "your bot is overly verbose, this
+can fit a single line (e.g. I wont read it if it continues :)"; vzell agreed ("Noted"). Draft every post and comment to
+him as a single short line (two at the very most): the ask or fact, then stop — no background, no restating his position,
+no numbered sub-points. He will not read a long one.
+
 ** Shared conventions (agreed in #938)
 
 Proposed in #938 (2026-11-06); majkinetor answered point by point and his bot implemented them on branch
@@ -3696,4 +3702,17 @@ Briefly, in the order I'd do them:
 - Not worth it: settings sync, pending edits per relationship, and the release-group credit matrix are optional extras with little gain. The scrollbar gutter was already tried and dropped.
 
 My recommendation: the browser check next, starting by measuring today's behaviour. It is the only item about correctness, and it was already one of the three adoptions recommended on 2026-11-25. After it, the canonical link keys, which are cheap and visible.
+
+** post
+
+1.)
+
+I posted to majkinetor at https://github.com/majkinetor/musicbrainz-userscripts/issues/1160 and he already answered
+
+2.)
+
+How can I (and another end-user) find out in our log window which API key now is actually in use when accessing discogs.
+Can we somehow indicate this, maybe in the hover popup of the SAED menu [Image #3], so that a user knows exactly what he's using
+
+
 
