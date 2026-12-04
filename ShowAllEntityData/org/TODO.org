@@ -6840,6 +6840,7 @@ Until then, what is the way to still clear the cached entry and get the ERROR fi
    hover (the honest precondition), not a bare longer timeout. If 0/20, record "not reproduced" in bbp-parity.org and
    keep watching.
 
+
 * "shine through" correction
 
 A correction to the "shine through" sections in @org/majkinetor.org:
@@ -6858,3 +6859,251 @@ page any time (back and forth)
 
 Same for the non-MB pages, most of them when rendering their table views still display the "original" page below the
 table. I want only the table view and an option to display the original page again (back and forth)
+
+
+* TODO API usage
+** i
+
+The following websites seem to have restrictions now on their API usage
+
+#+begin_example
+Discogs - https://www.discogs.com/forum/thread/1189875?srsltid=AY6E960kbgVPaYgkDaaGGfVsYA6HYOHM7HENPAgvDzUQRknFQdR1iBkQ
+setlist.fm - https://support.last.fm/t/api-keys-will-require-pro-from-1st-december/121030
+Metabrainz (Musicbrainz) forum post - https://community.metabrainz.org/t/something-wrong-with-discogs/816166/27
+#+end_example
+
+1.)
+
+make a comprehensive summary how we currently tackle there API key usage and how the majkinetor scripts doing it.
+
+2.)
+
+lets implement the best of both worlds if neccessary
+
+** plan
+
+#+begin_example
+ Discogs API auth: adopt majkinetor's "best of both" fallback-key pattern
+
+ Context
+
+ Three sites were flagged as having new API restrictions. Research (web + two
+ codebase explorations) found only one that actually breaks SAED:
+
+ - Discogs — the real break. Since ~December 2026 api.discogs.com answers
+   HTTP 401 to every unauthenticated request (MetaBrainz thread confirmed
+   2026-12-02; majkinetor's issue #1150). SAED's _extDiscogsHeaders() sends an
+   Authorization header only when the user has pasted a personal token;
+   with no token it sends none, so every Discogs card/table/barcode-fallback now
+   silently 401s and falls back to a generic card. SAED is broken out of the box.
+ - majkinetor already adapted. mbuDiscogsHeaders() falls back, when the
+   user has no personal token, to a baked-in consumer key+secret for the
+   suite's own registered Discogs app (Authorization: Discogs key=…, secret=…),
+   so his scripts keep working for everyone. He also stores the user's personal
+   token in shared localStorage['mbu.discogsToken'] (the mbu.* convention)
+   so all MB scripts reuse one setup.
+ - setlist.fm — no change needed. SAED uses api.setlist.fm with a per-user
+   x-api-key for previews only, and already degrades gracefully. No documented
+   Dec-2026 change to api.setlist.fm exists (the pasted link was a Last.fm
+   policy, which names only Last.fm). Decision: leave as-is.
+ - MusicBrainz — no change needed. Anonymous /ws/2 reads with a User-Agent;
+   SAED already shares majkinetor's cross-tab rate gate. No keys involved.
+
+ Outcome wanted: SAED works on Discogs for everyone again, mirroring
+ majkinetor — a SAED-registered app key as the no-token fallback, the personal
+ token still giving a private/faster quota, and (shared convention) reuse of a
+ token the user already configured in majkinetor's Platform Check.
+
+ Decisions taken from the user: Hybrid (fallback app key + personal token);
+ setlist.fm leave as-is; read mbu.discogsToken as a fallback, gated by
+ a setting.
+
+ Branch, versioning, scope
+
+ - Branch off main: feat/discogs-401-auth-fallback.
+ - No @version bump and no ShowAllEntityData_CHANGELOG.json edit on the
+   branch. Record changes in ShowAllEntityData_CHANGELOG.wip.json with
+   WIP.N placeholders; fold at merge (fold-wip-changelog.py).
+ - One logical change. Two phases (below) so value ships before the app
+   credentials exist.
+
+ Credential resolution — the core change
+
+ New resolution order, implemented once in a refactored _extDiscogsHeaders()
+ (grep function _extDiscogsHeaders()):
+
+ 1. Personal token — _extDiscogsToken() (sa_pop_ext_discogs_token,
+    unchanged) → Authorization: Discogs token=<token>.
+ 2. Shared majkinetor token — if the new setting is on and
+    _extDiscogsSharedToken() returns one → Authorization: Discogs token=<shared>.
+ 3. Baked-in SAED app — if _DG_APP_KEY and _DG_APP_SECRET are both set →
+    Authorization: Discogs key=<key>, secret=<secret>.
+ 4. Nothing — no Authorization header (today's behaviour → 401 → generic
+    card + the new hint in messaging below).
+
+ The User-Agent: _EXT_AGENT header stays on every branch.
+
+ New helpers (near _extDiscogsToken(), grep anchor function _extDiscogsToken()):
+
+ - _extDiscogsSharedToken() — reads localStorage.getItem('mbu.discogsToken'),
+   JSON.parses it (majkinetor stores it JSON-encoded), trims, in a try/catch
+   returning '' on any error. Only meaningful on the musicbrainz.org origin
+   (localStorage is per-origin — same limitation majkinetor documents); on
+   foreign hosts it simply yields ''. Gated by the new setting.
+ - _extDiscogsHasCred() — boolean: any of personal / shared / app key
+   present. Used by spacing and cost estimates.
+
+ New constants (near _EXT_AGENT, grep const _EXT_AGENT =):
+
+ - _DG_APP_KEY / _DG_APP_SECRET — SAED's own registered Discogs app.
+   Placeholder empty strings in Phase 1 (behaves exactly as today for
+   no-token users: no fake auth, no regression). Filled in Phase 2 once vzell
+   registers the app. A clear comment states these are app-identification creds,
+   not a user secret, and are intentionally embedded (majkinetor cites the
+   MagicISRC/isrchunt precedent). We never reuse majkinetor's key — SAED
+   registers its own so quotas don't collide.
+
+ Call sites that branch on the bare personal token (switch to _extDiscogsHasCred())
+
+ So a user on the app-key or shared-token fallback also gets the correct 60/min
+ spacing and cost text, not the 25/min anonymous figures:
+
+ - _extSpacingMs('api.discogs.com') (grep if (host === 'api.discogs.com')):
+   _extDiscogsHasCred() ? 1000 : 2500.
+ - Cost/estimate branches that read _extDiscogsToken() or
+   Lib.settings.sa_pop_ext_discogs_token: _dgCost(), _dgCostPer()
+   (grep function _dgCost), the per-press cap (grep _DG_BC_PER_PRESS_TOKEN),
+   and the spacingS/tokenSpacingS pair (grep tokenSpacingS:). Re-word the
+   "with your token" phrasing to distinguish "your own quota" from "SAED's
+   shared app quota" where it's user-visible.
+
+ New setting
+
+ - sa_discogs_reuse_majkinetor_token (checkbox) in configSchema, near
+   sa_pop_ext_discogs_token. Proposed default true — it only has an
+   effect when the user also runs majkinetor's suite and set a token in
+   Platform Check (a deliberate act), and SAED's own token always wins. (Open
+   point for vzell to flip to false if he'd rather reading another script's
+   stored secret be strictly opt-in.) New key, not a changed default, so no
+   _SETTINGS_MIGRATIONS entry needed.
+ - Regenerate ShowAllEntityData_CONFIG_DEFAULTS.json with
+   scripts/dump-config-defaults.py; run scripts/audit-config-defaults.py.
+
+ Messaging / copy
+
+ - Rewrite the sa_pop_ext_discogs_token description (grep
+   sa_pop_ext_discogs_token: {): it is no longer "optional, just faster".
+   New copy, in plain user-side words: Discogs now requires authentication;
+   SAED uses its own app so links keep working, and your own token gives you a
+   private 60-requests-a-minute quota instead of sharing SAED's.
+ - Defensive 401/403 hint in the Discogs card/window failure path (mirror
+   setlist.fm's res.status === 401 || res.status === 403 branch, grep
+   setlist.fm did not accept the API key): when a Discogs fetch returns
+   401/403 and no credential is configured, surface a short
+   "Discogs now needs a token — add one in Settings" line in the generic card
+   instead of a bare "HTTP 401". Reuses the existing failure-card mechanism; no
+   new UI surface. Rare once the app key is in place (Phase 2).
+
+ No new UI-surface mockup (judgement — flagged, not silent)
+
+ Per the "mockup first" rule: this change adds one standard checkbox to the
+ existing settings dialog, edits description text, and reuses the
+ existing failure-card message path. No new popup, dialog, panel, progress
+ display or chart. I judge no Liner-notes mockup is warranted and will proceed
+ without one unless you say the checkbox/hint deserves one.
+
+ Docs to resync (same session)
+
+ - docs/claude/detail-pages.md — the Discogs token / _extDiscogsHeaders() /
+   request-mode section: new resolution order, the app-key fallback, the shared
+   mbu.discogsToken read and its origin limitation.
+ - docs/claude/discogs.md — credential section.
+ - docs/claude/settings-and-config.md — the new setting; note _DG_APP_KEY is
+   embedded-not-secret (and therefore not subject to the secret:true rules).
+ - org/majkinetor.org — a new Adoption item (SAED's own app-key fallback
+   for #1150) plus a shared-convention row (reading mbu.discogsToken, like
+   the gate's C6), a row in the "Status at a glance" table, and a PICKUP-HERE
+   update. Note #1150 is currently undocumented there (gap the explore flagged).
+ - ShowAllEntityData_HELP.md — reconcile the "Discogs links / previews"
+   section against what ships. Read the touched sections and say whether an edit
+   was needed.
+
+ Tests (fixture spec + mutation entry)
+
+ - New fixture spec (tests/fixtures/discogs-auth-headers.spec.js): load an
+   MB page carrying a Discogs link, trigger the preview, and assert the
+   Authorization header captured by the GM_xmlhttpRequest stub under each
+   combination:
+   a. personal token set → Discogs token=<token>;
+   b. no token, _DG_APP_KEY/_SECRET set → Discogs key=…, secret=…;
+   c. no token, setting on, mbu.discogsToken seeded in page localStorage →
+      Discogs token=<shared>;
+   d. same as 3 but setting off → no Authorization header (shared token
+      ignored).
+      Name the guarantee precisely: it pins which credential is sent, not merely
+      "a header exists".
+ - Assert _extSpacingMs('api.discogs.com') returns 1000 whenever any credential
+   is present, 2500 only when none is.
+ - Mutation entries (scripts/mutations/*.json, project: chromium): one
+   per new guard (resolution-order precedence; the setting gate on the shared
+   read), each naming the single spec that catches it. Warn before running
+   scripts/mutation-check.py (it plants defects into the live userscript).
+ - Per-phase scope: run only this spec + its mutation list during work; full
+   test:full only before merge (via run-test-full.py, announced).
+
+ Phasing
+
+ - Phase 1 (ships now): resolution refactor, _extDiscogsSharedToken(),
+   _extDiscogsHasCred(), the new setting, spacing/cost rewires, copy + 401
+   hint, docs, specs. _DG_APP_KEY/_SECRET stay empty — no regression; users
+   with a personal token or a majkinetor token are fully fixed immediately.
+ - Phase 2 (needs you): you register a Discogs app at
+   https://www.discogs.com/settings/developers, give me the consumer key +
+   consumer secret; I drop them into _DG_APP_KEY/_DG_APP_SECRET. That flips
+   on "works out of the box for everyone". Validate the key once against
+   https://api.discogs.com/oauth/identity (as majkinetor's Save handler does)
+   before trusting it.
+
+ Prerequisite / action for you
+
+ 1. Confirm you're OK embedding a Discogs app key+secret in a public userscript
+    (app-identification creds, not a user password — but publicly visible and a
+    single shared 60/min bucket across all SAED users).
+ 2. Register the Discogs app and hand me the key+secret (Phase 2).
+
+ Verification (end to end)
+
+ Browser checks against real URLs (you exercise before any merge):
+
+ - A MusicBrainz release with a Discogs URL relationship, e.g.
+   https://musicbrainz.org/release/<mbid> → Ctrl+hover the Discogs link →
+   the Discogs card loads (not the generic fallback) with no token set
+   (Phase 2) — confirms the app-key fallback.
+ - Same with a personal token pasted in Settings → card still loads; the status
+   line/cost text shows the 1 s / 60-a-minute figures.
+ - With majkinetor's Platform Check token set and SAED's own token empty, the
+   setting on → card loads via the shared token; toggling the setting off →
+   falls back to app key (Phase 2) or the 401 hint (Phase 1).
+ - A dg-* pageType on discogs.com itself (same-origin reads) is unaffected —
+   confirm one still renders.
+ - (I'll provide exact MBIDs/URLs from the fixtures/mirror in the merge request,
+   marking any path I couldn't verify.)
+
+ Fixture + mutation suite green; test:full green before merge; ask before
+ merging (never merge unasked).
+#+end_example
+
+
+** Discogs tokens
+
+I'm OK embedding a Discogs app key+secret in my userscript:
+
+#+begin_example
+SAED (Show All Entity Data)
+Consumer Key	laNovkMkgpvabXODTWzn
+Consumer Secret	EWBedsHahbJeucxPDZovZbBgWUZsPLZC
+Request Token URL	https://api.discogs.com/oauth/request_token
+Authorize URL	https://www.discogs.com/oauth/authorize
+Access Token URL	https://api.discogs.com/oauth/access_token
+#+end_example
+

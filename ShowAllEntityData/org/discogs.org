@@ -530,3 +530,8 @@ python3 scripts/run-test-full.py --script test --log <scratch>/mb.log -- \
   tests/fixtures/discogs-release-tracks.spec.js tests/fixtures/discogs-release-sections.spec.js --project=chromium-fixtures
 python3 scripts/run-test-full.py --log <scratch>/test-full.log
 #+end_example
+
+** DONE API usage
+
+https://www.discogs.com/forum/thread/1189875?srsltid=AY6E960kbgVPaYgkDaaGGfVsYA6HYOHM7HENPAgvDzUQRknFQdR1iBkQ
+
