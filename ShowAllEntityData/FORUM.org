@@ -6,29 +6,17 @@
 
 ### Your settings and this update --- read this first (60 seconds)
 
-**Short version: you don't have to do anything.** Updating the script never
-touches your saved settings. The 49 settings this release adds all arrive
-switched to their defaults, and the 4 that were removed simply stop appearing.
+**Short version: you don't have to do anything.** Updating the script never touches your saved settings. The 49 settings this release adds all arrive switched to their defaults, and the 4 that were removed simply stop appearing.
 
 Two things are still worth a minute of your time.
 
-**1. Take a backup --- it costs one click.** Open ⚙️ Settings and press
-**💾 Save configuration** (bottom left). That writes a small JSON file
-containing every setting. **📂 Load configuration** puts it all back later, on
-this browser or another one.
+**1. Take a backup --- it costs one click.** Open ⚙️ Settings and press **💾 Save configuration** (bottom left). That writes a small JSON file containing every setting. **📂 Load configuration** puts it all back later, on this browser or another one.
 
-**2. Seven defaults changed --- and a changed default does *not* reach you
-automatically.**
+**2. Seven defaults changed --- and a changed default does *not* reach you automatically.**
 
-This is the one thing that genuinely needs your attention, and it is easy to
-miss. The first time you ever press **SAVE** in the settings dialog, the script
-writes down *every* setting at its current value --- not just the ones you
-edited. From then on your copy is pinned: if a later release changes what a
-setting's default *is*, you keep the old value, forever, because as far as the
-script can tell you chose it.
+This is the one thing that genuinely needs your attention, and it is easy to miss. The first time you ever press **SAVE** in the settings dialog, the script writes down *every* setting at its current value --- not just the ones you edited. From then on your copy is pinned: if a later release changes what a setting's default *is*, you keep the old value, forever, because as far as the script can tell you chose it.
 
-So if you have ever pressed SAVE --- even once, even without changing
-anything --- these seven are still on their old values:
+So if you have ever pressed SAVE --- even once, even without changing anything --- these seven are still on their old values:
 
 | Setting (as it appears in ⚙️ Settings)    | Section                        | Old          | New                           |
 |-------------------------------------------+--------------------------------+--------------+-------------------------------|
@@ -40,25 +28,11 @@ anything --- these seven are still on their old values:
 | Help ❓ button colors                     | 🖌️ ELEMENT UI STYLES           | darker slate | **matches the new ⚙️❓ pill** |
 | Settings ⚙️ button colors                 | 🖌️ ELEMENT UI STYLES           | darker slate | **matches the new ⚙️❓ pill** |
 
-The cache TTL is the one I'd actually recommend changing by hand. Cover-art
-metadata is now cached for 30 days instead of 7, which noticeably cuts how
-often big discography pages re-query the Cover Art Archive. It was only safe
-to raise once a separate bug was fixed (a temporary archive outage used to be
-remembered as "this release has no cover art"), which is why it waited until
-now. The two button-colour rows are purely cosmetic, tied to the toolbar
-redesign further down --- there's nothing to "fix" there unless you'd rather
-keep the old colours.
+The cache TTL is the one I'd actually recommend changing by hand. Cover-art metadata is now cached for 30 days instead of 7, which noticeably cuts how often big discography pages re-query the Cover Art Archive. It was only safe to raise once a separate bug was fixed (a temporary archive outage used to be remembered as "this release has no cover art"), which is why it waited until now. The two button-colour rows are purely cosmetic, tied to the toolbar redesign further down --- there's nothing to "fix" there unless you'd rather keep the old colours.
 
-**How to check whether any of this applies to you:** open ⚙️ Settings and look
-at the greyed-out **Default** column on the right of each row. It always shows
-what the setting's default *currently* is. If the widget on the left disagrees
-with it and you don't remember making that choice, you're sitting on an old
-default --- just set it yourself and press SAVE.
+**How to check whether any of this applies to you:** open ⚙️ Settings and look at the greyed-out **Default** column on the right of each row. It always shows what the setting's default *currently* is. If the widget on the left disagrees with it and you don't remember making that choice, you're sitting on an old default --- just set it yourself and press SAVE.
 
-**Please don't use RESET for this.** RESET is all-or-nothing: it returns *every*
-setting to its default and your customisations go with it. Change the individual
-settings you care about instead. (If you do want a clean slate, press
-💾 Save configuration first so you can pick values back out of the file.)
+**Please don't use RESET for this.** RESET is all-or-nothing: it returns *every* setting to its default and your customisations go with it. Change the individual settings you care about instead. (If you do want a clean slate, press 💾 Save configuration first so you can pick values back out of the file.)
 
 ### Enhancements: the settings dialog itself
 
@@ -266,9 +240,7 @@ settings you care about instead. (If you do want a clean slate, press
 
 ## Changes since last version (9.99.1167 -> 9.99.1708)
 
-This is a big one: about two months of work and over 530 changes to
-SAED, short for ShowAllEntityData, the script that turns MusicBrainz's paged
-lists into one table you can filter and sort.
+This is a big one: about two months of work and over 530 changes to SAED, short for ShowAllEntityData, the script that turns MusicBrainz's paged lists into one table you can filter and sort.
 
 ### The highlights
 
@@ -288,16 +260,9 @@ lists into one table you can filter and sort.
 
 ### Your settings and this update
 
-**You don't have to do anything.** This release adds 285 settings, all
-arriving at their defaults, and removes 6. ⚙️ Settings gains fifteen
-sections: ⚠️ FINDINGS, 🎫 EVENT PAGE, 🔗 RELATIONSHIP SECTIONS, 🎼 RECORDING OF
-COLUMN, three for the previews (🔎 LINK PREVIEWS ON MUSICBRAINZ, 🔎 EXTERNAL
-LINK PREVIEWS, 🔎 EVERY PREVIEW), 🔤 TITLES ON THE OTHER SITES, and one for
-each other site.
+**You don't have to do anything.** This release adds 285 settings, all arriving at their defaults, and removes 6. ⚙️ Settings gains fifteen sections: ⚠️ FINDINGS, 🎫 EVENT PAGE, 🔗 RELATIONSHIP SECTIONS, 🎼 RECORDING OF COLUMN, three for the previews (🔎 LINK PREVIEWS ON MUSICBRAINZ, 🔎 EXTERNAL LINK PREVIEWS, 🔎 EVERY PREVIEW), 🔤 TITLES ON THE OTHER SITES, and one for each other site.
 
-Six defaults changed, all of them colours that go with the new "Liner notes"
-look of the script's tooltips. **These reach you automatically, unless you set
-them yourself.** If you picked one of these colours, you keep yours.
+Six defaults changed, all of them colours that go with the new "Liner notes" look of the script's tooltips. **These reach you automatically, unless you set them yourself.** If you picked one of these colours, you keep yours.
 
 | Setting (as it appears in ⚙️ Settings)       | Section                 | Old                    | New                         |
 |----------------------------------------------|-------------------------|------------------------|-----------------------------|
@@ -308,57 +273,26 @@ them yourself.** If you picked one of these colours, you keep yours.
 | Main performer role colour                   | 🎨 ARTIST ROLE COLOURS  | bright green (#57ff5a) | **darker green (#2e7d32)**  |
 | Guest performer role colour                  | 🎨 ARTIST ROLE COLOURS  | orange (#e07000)       | **darker orange (#b35900)** |
 
-**Six colour settings are gone**, because their buttons are now rows of the
-☰ SAED menu: "Stop button colors", "Settings ⚙️ button colors", "Help ❓
-button colors", "Button divider style", "Save button colors" and "Load button
-colors". If you had picked your own colours there, they are lost. "Toolbar
-menu button colors" is now called "SAED button colors".
+**Six colour settings are gone**, because their buttons are now rows of the ☰ SAED menu: "Stop button colors", "Settings ⚙️ button colors", "Help ❓ button colors", "Button divider style", "Save button colors" and "Load button colors". If you had picked your own colours there, they are lost. "Toolbar menu button colors" is now called "SAED button colors".
 
-**Switched on by default, in case you'd rather not have them**, each one
-checkbox away: the link previews (🔎 sections; "Show every preview on a plain
-hover (without Ctrl)" turns plain-hover cards off), the ⚠️ WARNING / ❌ ERROR
-menus and their cell tints (⚠️ FINDINGS), Sticky Page Headers and Sticky
-Filter Bars (📌 TABLE STICKINESS), the sidebar additions and "Entity pictures
-from its links" (⭲ COLLABSABLE SIDEBAR), "Re-check older kept relationships in
-the background" (🔗 RELATIONSHIPS COLUMN), YouTube in place and its still
-frames and "Reuse a Discogs token from majkinetor's scripts" (🔎 EXTERNAL LINK
-PREVIEWS), "Read the Brucebase feed on MusicBrainz too
-(events and works)" (📚 BRUCEBASE), and **every other site**. The other sites'
-switches act only on those sites: nothing changes on MusicBrainz either way.
-Phones and tablets have their own switches ("… on touch devices"), which are
-off.
+**Switched on by default, in case you'd rather not have them**, each one checkbox away: the link previews (🔎 sections; "Show every preview on a plain hover (without Ctrl)" turns plain-hover cards off), the ⚠️ WARNING / ❌ ERROR menus and their cell tints (⚠️ FINDINGS), Sticky Page Headers and Sticky Filter Bars (📌 TABLE STICKINESS), the sidebar additions and "Entity pictures from its links" (⭲ COLLABSABLE SIDEBAR), "Re-check older kept relationships in the background" (🔗 RELATIONSHIPS COLUMN), YouTube in place and its still frames and "Reuse a Discogs token from majkinetor's scripts" (🔎 EXTERNAL LINK PREVIEWS), "Read the Brucebase feed on MusicBrainz too (events and works)" (📚 BRUCEBASE), and **every other site**. The other sites' switches act only on those sites: nothing changes on MusicBrainz either way. Phones and tablets have their own switches ("… on touch devices"), which are off.
 
-**About requests and privacy**: previews ask MusicBrainz (or the linked site)
-for data, at MusicBrainz's pace of about one request a second, and keep the
-answers in your browser. A site never contacted before is asked only when you
-press Space or a button, never on a mere hover. Three of them are new kinds
-of request worth knowing about:
+**About requests and privacy**: previews ask MusicBrainz (or the linked site) for data, at MusicBrainz's pace of about one request a second, and keep the answers in your browser. A site never contacted before is asked only when you press Space or a button, never on a mere hover. Three of them are new kinds of request worth knowing about:
 
 * the Relationships column re-checks answers it has kept for more than a week, in the background, at most 100 a page and one a second;
 * an area's window asks Wikidata for its map, flag and coat of arms, and on the other sites a window's country flags come from flagcdn.com;
 * the Brucebase checks read one small file from GitHub (the "Brucebase feed"), at most once a day, when you press a button on Brucebase or on a MusicBrainz event or work list or page.
 
-Requests to other sites are sent without your cookies, with three exceptions,
-each made only when you open a window: a Discogs release's image editor is
-read with your Discogs login, a MusicBrainz page's history opened from another
-site with your MusicBrainz login, and setlist.fm's search pages with your
-setlist.fm cookies.
+Requests to other sites are sent without your cookies, with three exceptions, each made only when you open a window: a Discogs release's image editor is read with your Discogs login, a MusicBrainz page's history opened from another site with your MusicBrainz login, and setlist.fm's search pages with your setlist.fm cookies.
 
-**Two optional keys worth storing**, both in ⚙️ Settings → 🔎 EXTERNAL LINK
-PREVIEWS. Each is free and takes a minute to get:
+**Two optional keys worth storing**, both in ⚙️ Settings → 🔎 EXTERNAL LINK PREVIEWS. Each is free and takes a minute to get:
 
 * **"Discogs personal access token (optional)"** --- Discogs links now work with no token at all, because the script signs its requests with its own Discogs application. A personal token (discogs.com → Settings → Developers → "Generate new token") gives you a private budget of 60 requests a minute instead of sharing the script's, which helps most on long Discogs loads. If you also run majkinetor's "Musicbrainz Toolset" and set a Discogs token there, the script reuses it when your own is empty, so you only set it up once (a switch in the same section turns that off). A long Discogs load says first how many requests it takes, and the 🖼 gallery also how long it would take.
 * **"setlist.fm API key"** --- get one at setlist.fm → Settings → API. With it, a setlist, an artist's or a venue's setlist.fm link gets a full card and window: the songs by set, the encore, covers with their original artist linked to MusicBrainz, guests, songs from tape, the show's notes and set times, and an artist's or venue's setlists 20 at a time or all at once. Without it, only setlist.fm's tour, search and festival links have such a card. A key allows 1,440 requests a day, and the window counts them for you.
 
-Both are sent only to their own site (api.discogs.com, api.setlist.fm), shown
-as dots in the dialog, never written to a saved configuration file, and left
-as they are when you load one.
+Both are sent only to their own site (api.discogs.com, api.setlist.fm), shown as dots in the dialog, never written to a saved configuration file, and left as they are when you load one.
 
-**The library comes along.** Settings with a fixed set of choices are now rows
-of buttons, and the new 🧾 Activity log has its own window; both come from the
-current VZ_MBLibrary, published together with this release. With an older
-copy, those settings show as text boxes, as before, and the Activity log is
-simply not in the menu; everything else works the same.
+**The library comes along.** Settings with a fixed set of choices are now rows of buttons, and the new 🧾 Activity log has its own window; both come from the current VZ_MBLibrary, published together with this release. With an older copy, those settings show as text boxes, as before, and the Activity log is simply not in the menu; everything else works the same.
 
 ### New: the ☰ SAED menu
 
@@ -385,9 +319,7 @@ simply not in the menu; everything else works the same.
 
 ### New: Discogs, setlist.fm, the Internet Archive — and the Springsteen sites
 
-The same tables, filters, sorting and previews now work on other sites. Each
-site has its own section in ⚙️ Settings. After a press only the table shows;
-☰ SAED → View → "📄 Show the original page" brings the site's own page back.
+The same tables, filters, sorting and previews now work on other sites. Each site has its own section in ⚙️ Settings. After a press only the table shows; ☰ SAED → View → "📄 Show the original page" brings the site's own page back.
 
 * **Discogs**: a master's versions, an artist's discography, a label's releases, a search's results, a user's collection, wantlist and submissions, a seller's shop, all as tables, and a release or master in a MusicBrainz-style "Tracks" view. With murdos' ["Import Discogs releases to MusicBrainz"](https://raw.githubusercontent.com/murdos/musicbrainz-userscripts/master/discogs_importer.user.js) installed, a MusicBrainz column shows which rows are already in MusicBrainz, and 🔎 looks for the others by their barcode, offering a matching MusicBrainz release as a candidate (≈) you can check and link yourself. Discogs now requires a login for its data, and the script works with no setup by signing its requests with its own Discogs application; your own token (see *Two optional keys* above) gives you a private request budget.
 [SCREENSHOT: V4a — a Discogs master in its Tracks view]
