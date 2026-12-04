@@ -2484,17 +2484,39 @@ test.describe('the Discogs window (2026-10-17)', () => {
         const d = dialog(page);
         const title = d.locator(':scope > div > span').first();
         await expect(title).toHaveText('Discogs release');
+        // A link as the window writes one, put into the still-loading window.
+        // The window legitimately repaints its area while it loads (a MB
+        // sub-lookup resolving from IndexedDB fires `_dpDialog.repaint()`,
+        // which rebuilds `.mb-dp-area` and so drops any node under it, the
+        // injected probe included); keep the probe present across those
+        // repaints so the real, trusted click below is not a race against one.
+        // DEBUG-NOTES G8 flake (2026-11-03): isolated the probe was wiped ~7 ms
+        // after injection, before the click resolved it, and the test passed
+        // only under test:full's load, where that repaint landed AFTER the
+        // click. A trusted click is kept on purpose: the "no new tab" popup
+        // assertion below has teeth only for a real user gesture.
         await page.evaluate((href) => {
-            const a = document.createElement('a');
-            a.id = 'g8-probe';
-            a.href = href;
-            a.target = '_blank';
-            a.textContent = 'Born To Run (master)';
-            document.querySelector('#mb-dp-dialog .mb-dp-area').appendChild(a);
+            const make = () => {
+                const a = document.createElement('a');
+                a.id = 'g8-probe';
+                a.href = href;
+                a.target = '_blank';
+                a.textContent = 'Born To Run (master)';
+                return a;
+            };
+            const place = () => {
+                const area = document.querySelector('#mb-dp-dialog .mb-dp-area');
+                if (area && !area.querySelector('#g8-probe')) area.appendChild(make());
+            };
+            place();
+            const obs = new MutationObserver(place);
+            obs.observe(document.body, { childList: true, subtree: true });
+            window.__g8obs = obs;
         }, DG.master);
         const pages = [];
         page.on('popup', (pp) => pages.push(pp.url()));
         await d.locator('#g8-probe').click();
+        await page.evaluate(() => { if (window.__g8obs) { window.__g8obs.disconnect(); delete window.__g8obs; } });
         await expect(title, 'the master, one step deeper in the same window').toHaveText('Discogs release › Discogs master');
         expect(pages, 'no new tab').toEqual([]);
     });
