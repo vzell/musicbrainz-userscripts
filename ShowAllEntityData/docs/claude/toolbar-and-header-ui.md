@@ -350,9 +350,14 @@ Escape, and a choice in it closes both. Export ▸ (`#mb-export-sub`) and the
 
 **The hover card** of ☰ SAED (`_saedCardHtml()`, `data-mbtt`): the full name
 in bold, version, library, script manager and its version, browser (from
-`GM_info.platform` when the manager reports it), author, "AI help from Claude
-(Anthropic)". No request. The card engine shows no card for a control whose
-menu is open (`aria-expanded="true"`), and `open()` takes down one already up.
+`GM_info.platform` when the manager reports it), author, then a row per keyed
+external site (`_extCredCardRows()`: the credential it is using now, a
+colour-coded pill and a muted note — Discogs, setlist.fm; see
+docs/claude/detail-pages.md, "The credential indicator"), "AI help from Claude
+(Anthropic)". No request. The card is built once when the menu is created, so it
+reflects the credential present at load. The card engine shows no card for a
+control whose menu is open (`aria-expanded="true"`), and `open()` takes down one
+already up.
 
 The rules that carry over from the two menus it replaced, every one silent
 when broken:

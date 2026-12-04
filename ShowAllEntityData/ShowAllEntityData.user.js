@@ -92746,6 +92746,28 @@
     }
 
     /**
+     * Which Discogs credential a request is using RIGHT NOW, for the site
+     * credential indicator (`_EXT_CRED_SITES`): the SAED card's "Discogs" row
+     * and the one activity-log line. The order mirrors `_extDiscogsHeaders()`
+     * exactly — own token, else majkinetor's shared token, else the baked-in
+     * app key, else nothing (only if the app constants are blanked). Never the
+     * value, only which one. `shared` can only occur on musicbrainz.org
+     * (localStorage is per-origin), so on other hosts it is own / app / none.
+     *
+     * @returns {{source: string, label: string, tag: string, pill: string, note: string, log: string}}
+     */
+    function _extDiscogsCredState() {
+        if (_extDiscogsToken()) return { source: 'own', label: 'Your own token', tag: 'your token', pill: 'ok',
+            note: 'private · 60/min', log: 'using your own token (private, 60/min).' };
+        if (_extDiscogsSharedToken()) return { source: 'shared', label: 'majkinetor’s token', tag: 'majkinetor’s', pill: 'blue',
+            note: 'shared via majkinetor · 60/min', log: 'using majkinetor’s shared token (60/min).' };
+        if (_DG_APP_KEY && _DG_APP_SECRET) return { source: 'app', label: 'This script’s app key', tag: 'app key', pill: 'amber',
+            note: 'built-in, shared by all users · 60/min', log: 'using this script’s own app key (shared, 60/min).' };
+        return { source: 'none', label: 'No credential', tag: 'none', pill: 'alert',
+            note: 'Discogs will refuse — add a token in Settings', log: 'no credential — requests refused (401). Add a token in Settings.' };
+    }
+
+    /**
      * How far apart one host's requests go, ms: `_EXT_SPACING_MS`, except
      * Discogs' API, which allows 25 requests a minute without a credential
      * (its own `X-Discogs-Ratelimit: 25`, U0 X4) and 60 with one (the same
@@ -93097,6 +93119,8 @@
             Lib.debug('ext', `GET ${url}${attempt > 1 ? ` (attempt ${attempt})` : ''}`);
             // setlist.fm's API allows a key 1,440 requests a day: count them.
             if (host === 'api.setlist.fm') _extSfmApiTally();
+            // Name the credential this keyed site is using, once per session.
+            _extCredLogOnce(host);
             const res = await _extFetch(url, fetchOpts);
             if (res.status > 0) _extRememberHost(host);
             const paused = _extNoteBudget(host, res);
@@ -95755,6 +95779,76 @@
     /** What the card and the window say while no key is set. */
     const _EXT_SFM_NO_KEY = 'setlist.fm is read through its API, which needs your own key: ' +
         'Settings → "setlist.fm API key" (free at setlist.fm → Settings → API)';
+
+    /**
+     * Which setlist.fm credential a request is using, for the site credential
+     * indicator (`_EXT_CRED_SITES`). setlist.fm has no built-in key and no
+     * shared-token path, so it is either the user's own key or nothing (and
+     * with nothing the reader bails before a request, so the log line below
+     * fires only for `own`; the card still shows `none`). Never the value.
+     *
+     * @returns {{source: string, label: string, tag: string, pill: string, note: string, log: string}}
+     */
+    function _extSfmCredState() {
+        if (_extSfmKey()) return { source: 'own', label: 'Your own key', tag: 'your key', pill: 'ok',
+            note: 'per-user key', log: 'using your own key.' };
+        return { source: 'none', label: 'No key', tag: 'no key', pill: 'alert',
+            note: 'setlist.fm won’t answer — add a key in Settings', log: 'no key set — setlist.fm won’t answer. Add a key in Settings.' };
+    }
+
+    /**
+     * The external sites that use a credential, each plugging one "what am I
+     * using now" function into this one registry. The SAED card shows a row
+     * per entry (`_extCredCardRows()`), and the activity log writes one line
+     * per entry the first time that site's API is asked (`_extCredLogOnce()`,
+     * from `_extGet()`). A future keyed site is added here with its own
+     * `state()`; nothing else in the card or log needs to change.
+     * @type {Array<{name: string, apiHost: string, state: function(): object}>}
+     */
+    const _EXT_CRED_SITES = [
+        { name: 'Discogs', apiHost: 'api.discogs.com', state: _extDiscogsCredState },
+        { name: 'setlist.fm', apiHost: 'api.setlist.fm', state: _extSfmCredState },
+    ];
+
+    /** API hosts whose credential line has been written to the log this session. */
+    const _extCredLogged = new Set();
+
+    /**
+     * Writes one activity-log line naming the credential a site is about to
+     * use, the first time that site's API is asked in a session (so it
+     * reports what is actually sent, not a guess at load). A missing
+     * credential (`none`) is a warning; any real one is info. Called from
+     * `_extGet()` for every external request; a host not in `_EXT_CRED_SITES`
+     * is ignored.
+     *
+     * @param {string} host - The request's host (`_extHostOf()`).
+     * @returns {void}
+     */
+    function _extCredLogOnce(host) {
+        if (_extCredLogged.has(host)) return;
+        const site = _EXT_CRED_SITES.find(s => s.apiHost === host);
+        if (!site) return;
+        _extCredLogged.add(host);
+        const st = site.state();
+        const msg = `${site.name}: ${st.log}`;
+        if (st.source === 'none') Lib.warn('ext', msg); else Lib.info('ext', msg);
+    }
+
+    /**
+     * The SAED identity card's credential rows (`_saedCardHtml()`): one
+     * `[siteName, valueHtml]` pair per `_EXT_CRED_SITES` entry — the credential
+     * in words, a colour-coded pill, and a muted note — accurate for the host
+     * the card is shown on.
+     *
+     * @returns {Array<[string, string]>}
+     */
+    function _extCredCardRows() {
+        return _EXT_CRED_SITES.map(site => {
+            const st = site.state();
+            const pill = `<span class="mb-cred-pill mb-cred-${st.pill}">${_mbttEscape(st.tag)}</span>`;
+            return [site.name, `${_mbttEscape(st.label)}${pill}<span class="mb-cred-note">${_mbttEscape(st.note)}</span>`];
+        });
+    }
 
     /**
      * One API request, JSON, with the key; `null` for an answer the reader
@@ -112708,6 +112802,7 @@ ${sections.join('\n')}
             ['Runs in', info.scriptHandler ? `${_mbttEscape(info.scriptHandler)} <code>${_mbttEscape(info.version || '')}</code>` : ''],
             ['Browser', browser ? _mbttEscape(browser) : ''],
             ['Author', _mbttEscape(script.author || 'vzell')],
+            ..._extCredCardRows(),
             ['Written with', 'AI help from Claude (Anthropic)'],
         ].filter(([, v]) => v);
         return `<div class="mb-tt-title">${_mbttEscape(script.name || SCRIPT_NAME)}</div>`
@@ -126391,6 +126486,27 @@ a { color: #1565c0; }`;
         }
         table.mb-saed-card td { padding: 1px 0; }
         table.mb-saed-card code { font-family: ui-monospace, Consolas, "Liberation Mono", monospace; font-size: 0.92em; }
+        /* Site credential indicator rows (Discogs, setlist.fm, …): a colour-
+           coded pill after the credential, a muted note under it. */
+        table.mb-saed-card .mb-cred-pill {
+            display: inline-block;
+            margin-left: 6px;
+            border: 1px solid currentColor;
+            border-radius: 999px;
+            padding: 0 6px;
+            font-family: ui-sans-serif, "Segoe UI", Helvetica, Arial, sans-serif;
+            font-size: 0.66em;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            vertical-align: 1px;
+            white-space: nowrap;
+        }
+        table.mb-saed-card .mb-cred-pill.mb-cred-ok { color: #3f7a3a; }
+        table.mb-saed-card .mb-cred-pill.mb-cred-blue { color: #2f5f9e; }
+        table.mb-saed-card .mb-cred-pill.mb-cred-amber { color: #9a6a00; }
+        table.mb-saed-card .mb-cred-pill.mb-cred-alert { color: #9b2218; }
+        table.mb-saed-card .mb-cred-note { display: block; color: #7a6d5c; font-style: italic; font-size: 0.86em; }
 
         /* Multi-sort column group tinting — two alternating shades per priority, semi-transparent   */
         /* so even/odd zebra striping remains visible underneath.                                    */

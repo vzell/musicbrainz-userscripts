@@ -1,5 +1,17 @@
 [
   {
+    "version": "WIP.2",
+    "date": "2026-12-04",
+    "sections": [
+      {
+        "label": "✨ Improve",
+        "items": [
+          "You can now see which credential a site is using. The ☰ SAED hover card shows a row per external site that needs one — Discogs (your own token, a token shared from majkinetor's scripts, or the script's own application) and setlist.fm (your own key, or none) — and the 🧾 activity log notes it once, the first time that site is asked. Only ever which credential, never its value. Future keyed sites appear the same way."
+        ]
+      }
+    ]
+  },
+  {
     "version": "WIP.1",
     "date": "2026-12-04",
     "sections": [

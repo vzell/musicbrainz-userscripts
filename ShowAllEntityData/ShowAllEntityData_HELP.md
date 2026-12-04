@@ -3539,6 +3539,13 @@ once and without Tampermonkey asking first:
   was open), other names, its web links and the attendances.
   Without a key, setlist.fm links keep the plain web-page card.
 
+  **Which credential a site is using.** The ☰ SAED hover card shows, for each
+  site that needs one, which credential it is using right now — Discogs (your
+  own token, a token shared from majkinetor's scripts, or the script's own
+  application) and setlist.fm (your own key, or none) — and the 🧾 Activity log
+  notes it once, the first time that site is asked. Only ever which credential,
+  never its value.
+
   A **Wikidata** item's window shows its statements (born, place of birth,
   occupation, genres, instruments, labels, awards …; the others folded under
   *More statements*), its picture, all its identifiers in three groups that

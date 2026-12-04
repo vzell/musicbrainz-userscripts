@@ -2121,6 +2121,66 @@ test.describe('readers of known sites (U3): Wikipedia, Wikidata, Discogs', () =>
     });
 });
 
+// The site credential indicator (2026-12-04, approved mockup
+// https://claude.ai/artifact/LAvnDCcmn8bqrtnQY6V7jD): every external site that
+// uses a credential (Discogs, setlist.fm) names which one it is using, in the
+// SAED hover card (a row per site, built once when the ☰ SAED menu is created,
+// so the credential must be in place BEFORE the page loads) and in the activity
+// log (one line per site, the first time that site is asked). It pins WHICH
+// credential is shown, never that a row merely exists.
+test.describe('the site credential indicator (2026-12-04)', () => {
+    // The card HTML lives in the ☰ SAED button's data-mbtt (set at creation).
+    const cardHtml = (page) => page.locator('#mb-saed-menu-btn').getAttribute('data-mbtt');
+
+    test('the SAED card names each site: your own token and your own key when both are set', async ({ page }) => {
+        await openEvent(page, {
+            press: false,
+            settings: { sa_pop_ext: true, sa_pop_ext_discogs_token: 'my-personal-token',
+                sa_pop_ext_setlistfm_key: 'my-sfm-key' },
+        });
+        await page.locator('#mb-saed-menu-btn').waitFor();
+        const html = await cardHtml(page);
+        expect(html, 'Discogs: your own token').toMatch(/Discogs[\s\S]*Your own token[\s\S]*mb-cred-ok/);
+        expect(html, 'setlist.fm: your own key').toMatch(/setlist\.fm[\s\S]*Your own key[\s\S]*mb-cred-ok/);
+        // Never the value itself.
+        expect(html, 'no token value in the card').not.toContain('my-personal-token');
+        expect(html, 'no key value in the card').not.toContain('my-sfm-key');
+    });
+
+    test('the SAED card shows the app key for Discogs and "No key" for setlist.fm when neither is set', async ({ page }) => {
+        await openEvent(page, { press: false, settings: { sa_pop_ext: true } });
+        await page.locator('#mb-saed-menu-btn').waitFor();
+        const html = await cardHtml(page);
+        expect(html, 'Discogs falls back to the app key').toMatch(/Discogs[\s\S]*This script’s app key[\s\S]*mb-cred-amber/);
+        expect(html, 'setlist.fm has no key').toMatch(/setlist\.fm[\s\S]*No key[\s\S]*mb-cred-alert/);
+        expect(html, 'setlist.fm says it will not answer').toContain('setlist.fm won’t answer');
+    });
+
+    test('the SAED card shows majkinetor’s shared token for Discogs when its own is empty', async ({ page }) => {
+        // The card is built at load, so the shared token must be in page
+        // localStorage BEFORE the userscript runs (an init script), not after.
+        await page.addInitScript((v) => window.localStorage.setItem('mbu.discogsToken', JSON.stringify(v)), 'shared-tok');
+        await openEvent(page, { press: false, settings: { sa_pop_ext: true } });
+        await page.locator('#mb-saed-menu-btn').waitFor();
+        const html = await cardHtml(page);
+        expect(html, 'Discogs uses the shared token').toMatch(/Discogs[\s\S]*majkinetor’s token[\s\S]*mb-cred-blue/);
+        expect(html, 'not the value').not.toContain('shared-tok');
+    });
+
+    test('the activity log names the Discogs credential once, on the first request', async ({ page }) => {
+        await openEvent(page, { settings: { sa_pop_ext: true }, responses: extAnswers('discogs-release', 'discogs-master') });
+        const logs = [];
+        page.on('console', (m) => logs.push(m.text()));
+        await addAnnotationLinks(page, [DG.release, DG.master]);
+        await ctrlHover(page, probe(page, 0));
+        await expect(card(page).locator('.mb-tt-title')).toHaveText('Born To Run');
+        await ctrlHover(page, probe(page, 1));
+        await expect(card(page).locator('.mb-tt-title')).toHaveText('Born To Run');
+        const credLines = logs.filter(t => /Discogs: using this script’s own app key/.test(t));
+        expect(credLines, 'exactly one credential line for two Discogs requests').toHaveLength(1);
+    });
+});
+
 // The Discogs window (2026-10-17, mockup https://claude.ai/artifact/49tucEnfghTCMtyvwN6qaM):
 // a release's tracklist with credits, companies, credits, identifiers,
 // notes, videos and images come in the reader's ONE answer; a master's

@@ -1667,5 +1667,70 @@
         "spec": "tests/fixtures/popup-ext.spec.js",
         "grep": "reuses a token shared by majkinetor",
         "expect": "fail"
+    },
+    {
+        "name": "Credential indicator: the SAED card shows no credential rows",
+        "why": "The site credential indicator adds a row per keyed site to the SAED identity card (_extCredCardRows()). Dropping it leaves a user with no way to see which Discogs/setlist.fm credential is in use.",
+        "edits": [
+            {
+                "find": "            ..._extCredCardRows(),\n",
+                "replace": ""
+            }
+        ],
+        "spec": "tests/fixtures/popup-ext.spec.js",
+        "grep": "the SAED card names each site",
+        "expect": "fail"
+    },
+    {
+        "name": "Credential indicator: the activity log never names the credential",
+        "why": "_extGet() calls _extCredLogOnce(host) so the log names which credential each keyed site is using, once per session. Dropping the call leaves the log silent about it.",
+        "edits": [
+            {
+                "find": "            _extCredLogOnce(host);\n",
+                "replace": ""
+            }
+        ],
+        "spec": "tests/fixtures/popup-ext.spec.js",
+        "grep": "names the Discogs credential once",
+        "expect": "fail"
+    },
+    {
+        "name": "Credential indicator: the log line is written on every request, not once",
+        "why": "_extCredLogOnce() returns early when a host is already in _extCredLogged, so the credential line is written once a session. Dropping the guard logs it on every request.",
+        "edits": [
+            {
+                "find": "        if (_extCredLogged.has(host)) return;\n",
+                "replace": ""
+            }
+        ],
+        "spec": "tests/fixtures/popup-ext.spec.js",
+        "grep": "names the Discogs credential once",
+        "expect": "fail"
+    },
+    {
+        "name": "Credential indicator: the shared majkinetor token is not named in the card",
+        "why": "_extDiscogsCredState() reports the shared majkinetor token when the own token is empty, matching _extDiscogsHeaders()' order. Skipping that branch makes the card claim the app key when the shared token is actually in use.",
+        "edits": [
+            {
+                "find": "if (_extDiscogsSharedToken()) return { source: 'shared'",
+                "replace": "if (false) return { source: 'shared'"
+            }
+        ],
+        "spec": "tests/fixtures/popup-ext.spec.js",
+        "grep": "shows majkinetor",
+        "expect": "fail"
+    },
+    {
+        "name": "Credential indicator: setlist.fm's own key is not named in the card",
+        "why": "_extSfmCredState() reports the user's setlist.fm key when set. Skipping that branch makes the card claim no key even when one is configured.",
+        "edits": [
+            {
+                "find": "if (_extSfmKey()) return { source: 'own', label: 'Your own key'",
+                "replace": "if (false) return { source: 'own', label: 'Your own key'"
+            }
+        ],
+        "spec": "tests/fixtures/popup-ext.spec.js",
+        "grep": "the SAED card names each site",
+        "expect": "fail"
     }
 ]

@@ -2968,6 +2968,22 @@ subdomain, matched by `endsWith`), so a hover loads them from the first time.
   set or blanked by an import, and shown as dots in the dialog
   (`_maskSecretSettingInputs()`, from `_injectSettingsConfigButtons()`'s
   observer, so every entry point gets it).
+- **The credential indicator (2026-12-04, approved mockup
+  https://claude.ai/artifact/LAvnDCcmn8bqrtnQY6V7jD).** Every external site that
+  uses a credential plugs one "what am I using now" function into one registry,
+  `_EXT_CRED_SITES` (Discogs `_extDiscogsCredState()`, setlist.fm
+  `_extSfmCredState()`; a future keyed site adds its own entry). Each returns
+  `{source, label, tag, pill, note, log}` — never the value. The ☰ SAED hover
+  card shows a row per site (`_extCredCardRows()` in `_saedCardHtml()`,
+  docs/claude/toolbar-and-header-ui.md), built when the menu is created, so it
+  reflects the credential present at load and is accurate for the host it is
+  shown on (the shared `mbu.discogsToken` reads only on musicbrainz.org). The
+  activity log writes one line per site the FIRST time that site's API is asked
+  (`_extCredLogOnce(host)` in `_extGet()`, guarded by `_extCredLogged`; `info`,
+  or `warn` when the source is `none`). setlist.fm with no key bails before a
+  request, so its log line fires only when a key is set; the card still shows
+  its `none` state. Discogs' `_extDiscogsCredState()` order mirrors
+  `_extDiscogsHeaders()` exactly.
 
 **Tests.** The "readers of known sites (U3)" block of
 `tests/fixtures/popup-ext.spec.js` (which reader takes which link; each
@@ -2976,7 +2992,10 @@ with the site hidden; the Discogs `Authorization` resolution — the app
 key+secret when no token is set, the user's token when it is, the shared
 `mbu.discogsToken` when the reuse setting is on and ignored when off — the
 header only and never a URL, the spacing either way, no console line with the
-token), `config-import-export.spec.js` (the token
+token), the "site credential indicator" block of the same file (the SAED card
+names each site's credential — own token/key, the shared token, the app key,
+none — never the value; the activity log names it once per site on the first
+request; `Credential indicator:` mutations), `config-import-export.spec.js` (the token
 neither exported nor imported) and `settings-dialog.spec.js` (masked from
 both entry points). Answers are captures: `python3
 scripts/capture-ext-fixtures.py` writes `tests/fixtures/ext-*.json`
