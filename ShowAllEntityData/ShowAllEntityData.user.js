@@ -93119,8 +93119,6 @@
             Lib.debug('ext', `GET ${url}${attempt > 1 ? ` (attempt ${attempt})` : ''}`);
             // setlist.fm's API allows a key 1,440 requests a day: count them.
             if (host === 'api.setlist.fm') _extSfmApiTally();
-            // Name the credential this keyed site is using, once per session.
-            _extCredLogOnce(host);
             const res = await _extFetch(url, fetchOpts);
             if (res.status > 0) _extRememberHost(host);
             const paused = _extNoteBudget(host, res);
@@ -95799,10 +95797,9 @@
     /**
      * The external sites that use a credential, each plugging one "what am I
      * using now" function into this one registry. The SAED card shows a row
-     * per entry (`_extCredCardRows()`), and the activity log writes one line
-     * per entry the first time that site's API is asked (`_extCredLogOnce()`,
-     * from `_extGet()`). A future keyed site is added here with its own
-     * `state()`; nothing else in the card or log needs to change.
+     * per entry (`_extCredCardRows()`), and the activity log names each one at
+     * startup (`_extCredLogStartup()`). A future keyed site is added here with
+     * its own `state()`; nothing else in the card or log needs to change.
      * @type {Array<{name: string, apiHost: string, state: function(): object}>}
      */
     const _EXT_CRED_SITES = [
@@ -95810,28 +95807,28 @@
         { name: 'setlist.fm', apiHost: 'api.setlist.fm', state: _extSfmCredState },
     ];
 
-    /** API hosts whose credential line has been written to the log this session. */
+    /** API hosts whose credential line has been written to the log this page. */
     const _extCredLogged = new Set();
 
     /**
-     * Writes one activity-log line naming the credential a site is about to
-     * use, the first time that site's API is asked in a session (so it
-     * reports what is actually sent, not a guess at load). A missing
-     * credential (`none`) is a warning; any real one is info. Called from
-     * `_extGet()` for every external request; a host not in `_EXT_CRED_SITES`
-     * is ignored.
+     * Writes one activity-log line per keyed site naming the credential it is
+     * set up to use. Called at the foot of the IIFE (document-idle), so it is
+     * reliable regardless of whether any request is ever made: a Discogs
+     * preview served from the IndexedDB cache makes NO network request, so a
+     * request-time log would never fire for it (observed by vzell, 2026-12-04
+     * — a cached Discogs link left the log empty). Always `info`: a missing
+     * credential shows as the card's alert pill, not a per-page warning that
+     * would inflate the ☰ attention count on every load. Never the value.
+     * Idempotent (the `_extCredLogged` guard), so a second call is a no-op.
      *
-     * @param {string} host - The request's host (`_extHostOf()`).
      * @returns {void}
      */
-    function _extCredLogOnce(host) {
-        if (_extCredLogged.has(host)) return;
-        const site = _EXT_CRED_SITES.find(s => s.apiHost === host);
-        if (!site) return;
-        _extCredLogged.add(host);
-        const st = site.state();
-        const msg = `${site.name}: ${st.log}`;
-        if (st.source === 'none') Lib.warn('ext', msg); else Lib.info('ext', msg);
+    function _extCredLogStartup() {
+        _EXT_CRED_SITES.forEach(site => {
+            if (_extCredLogged.has(site.apiHost)) return;
+            _extCredLogged.add(site.apiHost);
+            Lib.info('ext', `${site.name}: ${site.state().log}`);
+        });
     }
 
     /**
@@ -199424,6 +199421,14 @@ a { color: #1565c0; }`;
     // the migration notice in the startup block.
     _seedNewTableRows();
     if (document.readyState !== 'loading') _showTableSeedNotice();
+
+    // Name each keyed site's credential in the activity log, once per page.
+    // HERE, at the foot, for the same TDZ reason as `_seedNewTableRows()`:
+    // `_EXT_CRED_SITES` is a `const` declared tens of thousands of lines above
+    // but far below the startup block. At startup rather than per request,
+    // because a Discogs preview served from the IndexedDB cache makes no
+    // request (see `_extCredLogStartup()`).
+    _extCredLogStartup();
 
     // ── Test-mode debug hook (__saTest) ─────────────────────────────────────
     // Introspection surface for the Playwright test harness (see

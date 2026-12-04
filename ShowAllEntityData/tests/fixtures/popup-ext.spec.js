@@ -2126,8 +2126,10 @@ test.describe('readers of known sites (U3): Wikipedia, Wikidata, Discogs', () =>
 // uses a credential (Discogs, setlist.fm) names which one it is using, in the
 // SAED hover card (a row per site, built once when the ☰ SAED menu is created,
 // so the credential must be in place BEFORE the page loads) and in the activity
-// log (one line per site, the first time that site is asked). It pins WHICH
-// credential is shown, never that a row merely exists.
+// log (one line per site, written AT STARTUP — not on a request: a Discogs
+// preview served from the IndexedDB cache makes no request, so a request-time
+// log would never fire for it). It pins WHICH credential is shown, never that a
+// row merely exists.
 test.describe('the site credential indicator (2026-12-04)', () => {
     // The card HTML lives in the ☰ SAED button's data-mbtt (set at creation).
     const cardHtml = (page) => page.locator('#mb-saed-menu-btn').getAttribute('data-mbtt');
@@ -2167,17 +2169,25 @@ test.describe('the site credential indicator (2026-12-04)', () => {
         expect(html, 'not the value').not.toContain('shared-tok');
     });
 
-    test('the activity log names the Discogs credential once, on the first request', async ({ page }) => {
-        await openEvent(page, { settings: { sa_pop_ext: true }, responses: extAnswers('discogs-release', 'discogs-master') });
+    test('the activity log names each site credential at startup, with no request needed', async ({ page }) => {
+        // The lines are written at the foot of the IIFE on load, so the console
+        // listener must be attached BEFORE the page loads.
         const logs = [];
         page.on('console', (m) => logs.push(m.text()));
-        await addAnnotationLinks(page, [DG.release, DG.master]);
-        await ctrlHover(page, probe(page, 0));
-        await expect(card(page).locator('.mb-tt-title')).toHaveText('Born To Run');
-        await ctrlHover(page, probe(page, 1));
-        await expect(card(page).locator('.mb-tt-title')).toHaveText('Born To Run');
-        const credLines = logs.filter(t => /Discogs: using this script’s own app key/.test(t));
-        expect(credLines, 'exactly one credential line for two Discogs requests').toHaveLength(1);
+        await openEvent(page, {
+            press: false,
+            settings: { sa_pop_ext: true, sa_pop_ext_discogs_token: 'my-personal-token',
+                sa_pop_ext_setlistfm_key: 'my-sfm-key' },
+        });
+        await page.locator('#mb-saed-menu-btn').waitFor();
+        // No Discogs or setlist.fm request was ever made on this page.
+        const dg = logs.filter(t => /Discogs: using your own token/.test(t));
+        const sfm = logs.filter(t => /setlist\.fm: using your own key/.test(t));
+        expect(dg, 'exactly one Discogs credential line at startup').toHaveLength(1);
+        expect(sfm, 'exactly one setlist.fm credential line at startup').toHaveLength(1);
+        // Never the value.
+        expect(logs.some(t => t.includes('my-personal-token')), 'no token value logged').toBe(false);
+        expect(logs.some(t => t.includes('my-sfm-key')), 'no key value logged').toBe(false);
     });
 });
 

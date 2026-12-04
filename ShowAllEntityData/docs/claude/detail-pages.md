@@ -2978,11 +2978,15 @@ subdomain, matched by `endsWith`), so a hover loads them from the first time.
   docs/claude/toolbar-and-header-ui.md), built when the menu is created, so it
   reflects the credential present at load and is accurate for the host it is
   shown on (the shared `mbu.discogsToken` reads only on musicbrainz.org). The
-  activity log writes one line per site the FIRST time that site's API is asked
-  (`_extCredLogOnce(host)` in `_extGet()`, guarded by `_extCredLogged`; `info`,
-  or `warn` when the source is `none`). setlist.fm with no key bails before a
-  request, so its log line fires only when a key is set; the card still shows
-  its `none` state. Discogs' `_extDiscogsCredState()` order mirrors
+  activity log writes one line per site AT STARTUP — `_extCredLogStartup()` at
+  the foot of the IIFE (at the foot for the `_EXT_CRED_SITES` const's TDZ, like
+  `_seedNewTableRows()`), always `info`. **At startup, not on a request**,
+  because a Discogs preview served from the IndexedDB cache makes NO network
+  request, so a request-time log would never fire for it — observed by vzell on
+  2026-12-04: a cached Discogs link left the log empty (there was no `ext`
+  channel at all). Always `info` (not `warn` for `none`) so a missing credential
+  does not inflate the ☰ attention count on every page; the card's alert pill
+  carries that. Discogs' `_extDiscogsCredState()` order mirrors
   `_extDiscogsHeaders()` exactly.
 
 **Tests.** The "readers of known sites (U3)" block of
@@ -2994,8 +2998,8 @@ key+secret when no token is set, the user's token when it is, the shared
 header only and never a URL, the spacing either way, no console line with the
 token), the "site credential indicator" block of the same file (the SAED card
 names each site's credential — own token/key, the shared token, the app key,
-none — never the value; the activity log names it once per site on the first
-request; `Credential indicator:` mutations), `config-import-export.spec.js` (the token
+none — never the value; the activity log names each one at startup, with no
+request made; `Credential indicator:` mutations), `config-import-export.spec.js` (the token
 neither exported nor imported) and `settings-dialog.spec.js` (masked from
 both entry points). Answers are captures: `python3
 scripts/capture-ext-fixtures.py` writes `tests/fixtures/ext-*.json`

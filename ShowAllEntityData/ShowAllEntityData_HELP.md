@@ -3543,8 +3543,8 @@ once and without Tampermonkey asking first:
   site that needs one, which credential it is using right now — Discogs (your
   own token, a token shared from majkinetor's scripts, or the script's own
   application) and setlist.fm (your own key, or none) — and the 🧾 Activity log
-  notes it once, the first time that site is asked. Only ever which credential,
-  never its value.
+  notes it once for each site when the page loads, so you can open the log and
+  read it there too. Only ever which credential, never its value.
 
   A **Wikidata** item's window shows its statements (born, place of birth,
   occupation, genres, instruments, labels, awards …; the others folded under
