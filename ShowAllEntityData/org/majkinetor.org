@@ -23,8 +23,9 @@ PART (partly done, the rest left out by decision), NOT (not done, with the reaso
   Juchify platform (#1157), and raised String Theory's Network log window =#st-gate= to z-index 2147483640, "above
   every other script's window". The probe (all cases, petri) is *unchanged*, =pageErrors= 0, SAED in the trace, case
   D's =search-shed= hold seen; 151/151 anchors hold (=eh-key-ctrl-p='s regex rewritten for the player label). Two new
-  Interop TODOs: [[#todo-log-window-stacking][Network-log window stacking]] (*convention*; a post is drafted,
-  [[#post-log-window-stacking][On the record]], for vzell to send to Discussions → Integration) and
+  Interop TODOs: [[#todo-log-window-stacking][Network-log window stacking]] (*convention*; live-confirmed 2026-12-04
+  on petri, a post is drafted and framed as a nit, [[#post-log-window-stacking][On the record]], for vzell to send to
+  Discussions → Integration; a defensive viewer-lift is sketched, ours, ready when wanted) and
   [[#todo-juchify-platform][ISRC Scout's Juchify platform]] (*ours* — now DONE: verified value-driven, a fixture spec
   added and mutation-verified; a live re-check waits on MB data). The shared
   modules moved little (=mb-gate.mjs= logging only, =ui-components.mjs=/=tooltip.mjs= the log-window rule,
@@ -228,21 +229,40 @@ is removed only while its value is still ours, and the setter offers its own way
 - *Symptom*: with String Theory's Network log open (Ctrl+Alt+N) over a MusicBrainz page where SAED has rendered, the
   log window =#st-gate= draws on top of SAED's full-screen art viewer and its hover cards — the user cannot see the
   art or a card while the log is up, and SAED's layers cannot rise above it.
-- *Pre-test* (not yet reproduced live; the probe never opens =#st-gate=, read from code at =291c9c5=):
+- *Pre-test* (the probe never opens =#st-gate=, read from code at =291c9c5=):
   https://musicbrainz.org/release/22a6802f-d22e-4f47-9f22-6aac257a4194 with String Theory running. Press the SAED
   button, open the Cover art viewer (click a tile), then Ctrl+Alt+N for String Theory's Network log. Expect the log
   window to cover the viewer.
+- *Confirmed live* (Env: 2026-12-04T01:30+01:00 · petri · vzell's own browser, version not recorded · Tampermonkey
+  version not recorded — a screenshot, not a measured run): on
+  https://musicbrainz.org/release/bb4ea4c4-4bd3-4e4c-983b-a661e716b55d ("Live at the Roxy Theater, Hollywood 1978"),
+  String Theory running, SAED's cover-art viewer open (=#mb-art-viewer=, toolbar "1 / 14 … Close (Esc)"). String
+  Theory's Network log (=#st-gate=, "92 requests") is drawn over the viewer's lower half — the artwork is hidden
+  behind the log and the viewer's own UI cannot come forward. Matches the Pre-test prediction exactly; the two
+  z-indexes read at =291c9c5= (viewer 2147483400 < log 2147483640) account for it. vzell keeps the screenshot.
 - *Cause*: since the #1115 follow-up (=152a8d4=, 2026-11-30) =#st-gate='s z-index is a literal =2147483640= (was
   =var(--mbu-z-modal)= = 2147483000; =gatelog.js ST_GATE_CSS=), deliberately "above every other script's window".
   SAED's top layers are lower: the art viewer =#mb-art-viewer= 2147483400 (its loupe =.mb-artv-loupe= 2147483600),
-  the hover cards (=#mb-stat-tooltip=/=#mb-rel-tooltip=) 2147483500.
+  the hover cards (=#mb-stat-tooltip=/=#mb-rel-tooltip=) 2147483500. Neither side is wrong on its own terms; both just
+  picked a very high number and his is higher.
 - *Fix*: ask for a shared convention — a window that must sit above (a full-screen modal) marks itself, or the log
-  yields to =data-mbu-quiet= as its HUD already does, or a documented z-band per script. Defensive half (ours), if
-  wanted before an answer: raise =#mb-art-viewer= and its loupe above 2147483640 while open (it is a deliberate
-  full-screen overlay the user summoned), leaving the hover cards where they are. Keep it defensive regardless: users
-  run older String Theory.
-- *Tests*: once decided — a fixture that sets =#st-gate= at 2147483640 and asserts SAED's chosen layer's stacking; a
-  mutation on the z-index.
+  yields to =data-mbu-quiet= as its HUD already does, or a documented z-band per script.
+- *Defensive half (ours), ready when wanted* — independent of majkinetor's answer, because users run older String
+  Theory:
+  1. While =#mb-art-viewer= is open, lift it (and its loupe =.mb-artv-loupe=) above =2147483640=, e.g. viewer
+     =2147483641= / loupe =2147483642=, both still under =--mbu-z-tip= (2147483647) so a real tooltip can still show.
+     Restore the resting 2147483400 / 2147483600 on close.
+  2. Leave the hover cards (2147483500) where they are — small and transient; the viewer is the only full-screen
+     layer that must own the screen. (So this is scoped to the viewer, not a blanket bump of every SAED layer.)
+  3. As a forward signal, set =data-mbu-top="saed-viewer"= on =<html>= while the viewer is open, so a future
+     convention-aware String Theory can yield on its own; SAED's lift keys off the viewer's open state regardless.
+     One setting, default on.
+  A bare z-index bump would be an arms race; step 3 is what makes it temporary — once a convention-aware String
+  Theory ships, SAED drops the hard-coded lift and honours the mark, keeping the lift only as the fallback for older
+  installs.
+- *Tests*: once implemented — a fixture that plants =#st-gate= at 2147483640, opens the viewer and asserts the
+  viewer's computed stacking context wins (and =<html>= carries =data-mbu-top=); a mutation on the lift so a revert
+  fails it; and a close test that restores 2147483400.
 
 ** DONE ISRC Scout's new Juchify platform in the Links column
 CLOSED: [2026-12-03 Thu]
@@ -3008,15 +3028,17 @@ the time. Related: [[#todo-log-window-stacking][the TODO]]. Found at =291c9c5= (
 #+begin_src markdown
 **Network log window z-index vs other scripts' overlays**
 
-Since the Network log "opens above every other script's window" (its window `#st-gate` is now `z-index: 2147483640`), it also sits above ShowAllEntityData's own top layers: the full-screen cover-art viewer (`#mb-art-viewer`, 2147483400; its zoom loupe 2147483600) and the hover cards (2147483500). So with the log open, opening SAED's art viewer leaves it behind the log, and nothing SAED draws can come forward.
+Filing this as a nit, not a bug — it's genuinely minor and I almost left it, but it's the kind of thing that's cheap to settle now and fiddly to untangle later once more scripts start drawing full-screen overlays. So mostly for the record / the future, a line in the docs is probably worth it.
 
-Not a big deal in daily use — both windows are opened on purpose — but I'd rather we agree on a rule than nudge z-indexes past each other. A few options, your call:
+Since the Network log "opens above every other script's window" (its window `#st-gate` is now `z-index: 2147483640`), it also sits above ShowAllEntityData's own top layers: the full-screen cover-art viewer (`#mb-art-viewer`, 2147483400; its zoom loupe 2147483600) and the hover cards (2147483500). So with the log open, opening SAED's art viewer leaves it behind the log, and nothing SAED draws can come forward. (I'll attach a screenshot.)
+
+To be clear this is firmly "nice to have, someday" — both windows are opened on purpose and closing one fixes it in the moment; neither side is doing anything wrong, both just picked a very high number and yours is higher. But rather than nudge z-indexes past each other, a small shared rule would settle it for good. A few options, entirely your call:
 
 - the log yields to `data-mbu-quiet` the way its HUD already does (SAED sets `data-mbu-quiet="saed"` while its table shows), or
 - a full-screen modal marks itself (say `data-mbu-top`) and the log stays under it, or
 - a short documented z-band per concern in DEVELOP.md that each script keeps within.
 
-I'll follow whatever you pick; until then I'll keep a defensive cap on my side so my viewer stays usable with older String Theory too. Thanks!
+No rush at all. I'll keep a small defensive cap on my side so my viewer stays usable with older String Theory regardless, and switch to whatever you pick if and when you get to it. Thanks!
 #+end_src
 
 * vzell's notes

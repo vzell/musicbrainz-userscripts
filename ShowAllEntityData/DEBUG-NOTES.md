@@ -32101,3 +32101,32 @@ icon and the tick-filter, and is mutation-verified by hand (a planted
 Juchify-dropping allowlist in `_isrcScoutLinkPlatform()` fails it; reverted
 byte-clean). A live re-check waits on MB data (`/ws/2/url?query=juchify.com` is
 `count 0`). No change to `ShowAllEntityData.user.js` (docs/harness/test only).
+
+## 2026-12-04 — Network-log window stacking: live-confirmed; defensive viewer-lift sketched
+
+Env: 2026-12-04T01:30+01:00 · petri · WSL2 Ubuntu 24.04 (Linux 6.18.58.1) ·
+vzell's own browser (version not recorded) · Tampermonkey (version not
+recorded) — a screenshot, not a measured run.
+
+vzell tested the `#todo-log-window-stacking` item live (it had only ever been
+read from code). On `release/bb4ea4c4-4bd3-4e4c-983b-a661e716b55d` ("Live at
+the Roxy Theater, Hollywood 1978"), String Theory running, SAED's cover-art
+viewer open (`#mb-art-viewer`, toolbar "1 / 14 … Close (Esc)"): String Theory's
+Network log (`#st-gate`, "92 requests") draws over the viewer's lower half, the
+artwork hidden behind it and the viewer's own UI unable to come forward.
+Matches the Pre-test prediction exactly. The z-indexes read at `291c9c5`
+account for it — viewer `2147483400` (loupe `2147483600`, hover cards
+`2147483500`) all below the log's `2147483640` (`#st-gate`, since the #1115
+follow-up `152a8d4`, 2026-11-30). Neither side is wrong; both picked a very
+high number and his is higher.
+
+Recorded the live confirmation in `org/majkinetor.org` (the TODO's Pre-test →
+*Confirmed live*), reframed the drafted Integration post `#post-log-window-stacking`
+as an explicit nit ("mostly for the record / the future"), and sketched the
+defensive half (ours): while the viewer is open, lift `#mb-art-viewer`/`.mb-artv-loupe`
+above `2147483640` (e.g. 2147483641/2147483642, still under `--mbu-z-tip`
+2147483647), leave the hover cards at 2147483500, and set `data-mbu-top="saed-viewer"`
+on `<html>` as a forward signal so a convention-aware String Theory can yield —
+the mark is what keeps the bump from being a permanent arms race. Not
+implemented this session (docs only); it becomes its own feature branch with a
+spec + mutation if/when wanted. No change to `ShowAllEntityData.user.js`.
