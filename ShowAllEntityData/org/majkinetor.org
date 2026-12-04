@@ -175,7 +175,7 @@ PART (partly done, the rest left out by decision), NOT (not done, with the reaso
 | Entity pictures: EH's providers done, area map left            | DONE  | 9.99.1704     | Adoptions     |
 | Title style: guess-case lists, title-difference classes        | DONE  | 9.99.1678     | Adoptions     |
 | Links: canonical page keys; Discogs MB column barcode          | DONE  | 9.99.1702–03  | Adoptions     |
-| Discogs 401 (#1150): own app key + reuse =mbu.discogsToken=     | DONE  | WIP.1         | Adoptions     |
+| Discogs 401 (#1150): own app key + reuse =mbu.discogsToken=     | DONE  | 9.99.1707     | Adoptions     |
 | Browser check on SAED's page fetches (=mbnIsCheck=)            | DONE  | 9.99.1701     | Adoptions     |
 | Smaller adoptions                                              | TODO  | —             | Adoptions     |
 | Posts to majkinetor: fifteen posted; #938 closed               | DONE  | —             | On the record |

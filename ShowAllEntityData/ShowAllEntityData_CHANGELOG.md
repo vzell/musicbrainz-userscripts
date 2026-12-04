@@ -2,11 +2,30 @@
 
 Every version, newest first, with the technical details behind each change. For what changed for you in each published release, in plain words, see [What's new](ShowAllEntityData_RELEASES.md).
 
-**Months:** [November 2026](ShowAllEntityData_CHANGELOG/2026-11.md) · [October 2026](ShowAllEntityData_CHANGELOG/2026-10.md) · [September 2026](ShowAllEntityData_CHANGELOG/2026-09.md) · [August 2026](ShowAllEntityData_CHANGELOG/2026-08.md) · [July 2026](ShowAllEntityData_CHANGELOG/2026-07.md) · [June 2026](ShowAllEntityData_CHANGELOG/2026-06.md) · [May 2026](ShowAllEntityData_CHANGELOG/2026-05.md) · [April 2026](ShowAllEntityData_CHANGELOG/2026-04.md) · [March 2026 (1 of 2)](ShowAllEntityData_CHANGELOG/2026-03-1.md) · [March 2026 (2 of 2)](ShowAllEntityData_CHANGELOG/2026-03-2.md) · [February 2026](ShowAllEntityData_CHANGELOG/2026-02.md) · [January 2026](ShowAllEntityData_CHANGELOG/2026-01.md)
+**Months:** [December 2026](ShowAllEntityData_CHANGELOG/2026-12.md) · [November 2026](ShowAllEntityData_CHANGELOG/2026-11.md) · [October 2026](ShowAllEntityData_CHANGELOG/2026-10.md) · [September 2026](ShowAllEntityData_CHANGELOG/2026-09.md) · [August 2026](ShowAllEntityData_CHANGELOG/2026-08.md) · [July 2026](ShowAllEntityData_CHANGELOG/2026-07.md) · [June 2026](ShowAllEntityData_CHANGELOG/2026-06.md) · [May 2026](ShowAllEntityData_CHANGELOG/2026-05.md) · [April 2026](ShowAllEntityData_CHANGELOG/2026-04.md) · [March 2026 (1 of 2)](ShowAllEntityData_CHANGELOG/2026-03-1.md) · [March 2026 (2 of 2)](ShowAllEntityData_CHANGELOG/2026-03-2.md) · [February 2026](ShowAllEntityData_CHANGELOG/2026-02.md) · [January 2026](ShowAllEntityData_CHANGELOG/2026-01.md)
 
-This page shows the newest 100 of 1877 versions; the month pages hold all of them.
+This page shows the newest 100 of 1879 versions; the month pages hold all of them.
 
 ---
+
+## 9.99.1708 — 2026-12-04
+
+**✨ Improve**
+
+- You can now see which credential a site is using. The ☰ SAED hover card shows a row per external site that needs one — Discogs (your own token, a token shared from majkinetor's scripts, or the script's own application) and setlist.fm (your own key, or none) — and the 🧾 activity log notes it for each site when the page loads, so it is there whenever you open the log. Only ever which credential, never its value. Future keyed sites appear the same way.
+
+
+## 9.99.1707 — 2026-12-04
+
+**🐛 Fix**
+
+- Discogs links and Discogs tables work again without any setup. Since December 2026 Discogs' API refuses requests that carry no login, so Discogs cards, images and tables had quietly stopped loading unless you had pasted your own Discogs token. The script now identifies itself with its own Discogs application, so everything loads again out of the box.
+
+**✨ Improve**
+
+- If you also run majkinetor's "Musicbrainz Toolset" and set a Discogs token there, this script now reuses it when its own token is empty, so you only set it up once. Your own token (in Settings) still wins, and the new switch "Reuse a Discogs token from majkinetor's scripts" (on) turns the sharing off.
+- The Discogs setting's help now explains that a personal token is optional and buys you your own private request budget, since Discogs links already work with the script's own application.
+
 
 ## 9.99.1706 — 2026-11-26
 
@@ -829,23 +848,8 @@ This page shows the newest 100 of 1877 versions; the month pages hold all of the
 - Brucebase: links to a show on its year page (an event's "Info & Setlist", a release's "recorded July 6, 1981", e.g. /2026\#020526) now preview on Brucebase's own pages too — the card on hover, the show in the window on Space — as they already did on every other site. Clicking one still goes to the year page.
 
 
-## 9.99.1608 — 2026-11-13
-
-**🐛 Fix**
-
-- Brucebase: the wiki's top-bar menus (Manage Site, Help Docs, …) can be used again. Their entries opened under our toolbar and status line, and the menu closed as the pointer moved down onto them, before any button was pressed too. The wiki's header is now lifted over our pinned toolbar, as MusicBrainz's top header already was.
-
-
-## 9.99.1607 — 2026-11-13
-
-**✨ Improve**
-
-- The Brucebase window's History section: chips for the kinds of change (All, Source, Title, Page name, Tags, Metadata, Files, each with its count; several at once) filter the revisions at once; a tag change in the list shows as pills (+ tour\_lohadnk, − album\_thepromise); From and To on every row compare any two revisions, the older always on the left and the revisions between them tinted; every comparison shows the tags of both (added +, removed struck, or "the same in both") and a changed page title or page name. The list is read 100 revisions a page, and a revision that changed only tags no longer reads the page's text twice (9.99.1606's History section).
-- "✎ Page history" is now in the ☰ menu of every Brucebase page with the toolbar, Recent changes and the year pages included (their own history: the 2026 page is at revision 310). Links to Brucebase story pages (the Storyteller words of a show) preview them, with the story's words and the History section, so a story page's title changes and renames can be seen too.
-
-
 ---
 
-**Older versions:** [November 2026](ShowAllEntityData_CHANGELOG/2026-11.md) · [October 2026](ShowAllEntityData_CHANGELOG/2026-10.md) · [September 2026](ShowAllEntityData_CHANGELOG/2026-09.md) · [August 2026](ShowAllEntityData_CHANGELOG/2026-08.md) · [July 2026](ShowAllEntityData_CHANGELOG/2026-07.md) · [June 2026](ShowAllEntityData_CHANGELOG/2026-06.md) · [May 2026](ShowAllEntityData_CHANGELOG/2026-05.md) · [April 2026](ShowAllEntityData_CHANGELOG/2026-04.md) · [March 2026 (1 of 2)](ShowAllEntityData_CHANGELOG/2026-03-1.md) · [March 2026 (2 of 2)](ShowAllEntityData_CHANGELOG/2026-03-2.md) · [February 2026](ShowAllEntityData_CHANGELOG/2026-02.md) · [January 2026](ShowAllEntityData_CHANGELOG/2026-01.md)
+**Older versions:** [December 2026](ShowAllEntityData_CHANGELOG/2026-12.md) · [November 2026](ShowAllEntityData_CHANGELOG/2026-11.md) · [October 2026](ShowAllEntityData_CHANGELOG/2026-10.md) · [September 2026](ShowAllEntityData_CHANGELOG/2026-09.md) · [August 2026](ShowAllEntityData_CHANGELOG/2026-08.md) · [July 2026](ShowAllEntityData_CHANGELOG/2026-07.md) · [June 2026](ShowAllEntityData_CHANGELOG/2026-06.md) · [May 2026](ShowAllEntityData_CHANGELOG/2026-05.md) · [April 2026](ShowAllEntityData_CHANGELOG/2026-04.md) · [March 2026 (1 of 2)](ShowAllEntityData_CHANGELOG/2026-03-1.md) · [March 2026 (2 of 2)](ShowAllEntityData_CHANGELOG/2026-03-2.md) · [February 2026](ShowAllEntityData_CHANGELOG/2026-02.md) · [January 2026](ShowAllEntityData_CHANGELOG/2026-01.md)
 
 *Generated from ShowAllEntityData_CHANGELOG.json by scripts/build-changelog-pages.py — do not edit by hand.*
