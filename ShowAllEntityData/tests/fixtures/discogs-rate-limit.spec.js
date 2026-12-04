@@ -25,7 +25,13 @@ const FX = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, `ext-${name
 const MASTER_PAGE = 'https://www.discogs.com/master/26725-Bruce-Springsteen-Born-To-Run';
 const MASTER_API = 'https://api.discogs.com/masters/26725';
 const SLOT_KEY = 'sa_ext_next_slot:api.discogs.com';
-// Longer than the 2.5 s spacing (no token), so a pause shows apart from it.
+// api.discogs.com is spaced one SPACING_MS apart. Since 2026-12 the script
+// sends its own app key when no personal token is set (`_extDiscogsHasCred()`),
+// so even vzell's no-token case (seeded below) gets the 60-a-minute pace of 1 s,
+// not the old 2.5 s anonymous one. The shared cross-tab slot mechanism this
+// file pins is unchanged; only the interval moved, so it is named once here.
+const SPACING_MS = 1000;
+// Longer than the SPACING_MS spacing, so a pause shows apart from it.
 // A gap between two asks is measured on `performance.now()`, not
 // `Date.now()`: on petri (WSL2) the wall clock steps back 500 ms every
 // 5.5 s (2026-10-24: five steps in 30 s, nothing in systemd-timesyncd's
@@ -162,15 +168,16 @@ test.describe('discogs.com: Discogs\' request limit, shared by every tab (2026-1
         await showVersions(page);
         const asks = await apiAt(page);
         expect(asks[0].at - asks[0].skew, 'not before the other tab\'s slot').toBeGreaterThanOrEqual(at - 50);
-        // Every ask of ours moved the shared slot on: the last one 2.5 s
-        // (no token) after the last ask's SLOT. The slot is the time the ask
-        // was scheduled for; the ask itself goes when its timer fires, which
-        // is never earlier and, under a loaded suite, can be tens of ms later
-        // (57 ms seen on NB-3641, 14 workers, 2026-10-20). So the stored slot
-        // is at most 2.5 s past the measured ask, and only timer lateness
-        // below that. 500 ms still tells both defects apart from it: a slot
-        // not written back stays at the other tab's (~10 s before the last
-        // ask), and one written without the spacing sits ~2.5 s short.
+        // Every ask of ours moved the shared slot on: the last one one
+        // SPACING_MS (the app key's 1 s pace) after the last ask's SLOT. The
+        // slot is the time the ask was scheduled for; the ask itself goes when
+        // its timer fires, which is never earlier and, under a loaded suite,
+        // can be tens of ms later (57 ms seen on NB-3641, 14 workers,
+        // 2026-10-20). So the stored slot is at most one SPACING_MS past the
+        // measured ask, and only timer lateness below that. 500 ms still tells
+        // both defects apart from it: a slot not written back stays at the
+        // other tab's (~10 s before the last ask), and one written without the
+        // spacing sits ~1 s short.
         // The slot is booked on the script's steady clock (`_steadyNow()`:
         // `performance.timeOrigin + performance.now()`, since 2026-11-09),
         // which a step of the wall clock does not move. So the last ask is
@@ -182,8 +189,8 @@ test.describe('discogs.com: Discogs\' request limit, shared by every tab (2026-1
         const n = asks.length;
         const last = asks[n - 1].at - asks[n - 1].skew;
         const shared = await page.evaluate((k) => window.GM_getValue(k, 0), SLOT_KEY);
-        expect(shared, 'never more than one spacing past the last ask').toBeLessThanOrEqual(last + 2500 + 5);
-        expect(shared, 'one spacing past the last ask, less timer lateness').toBeGreaterThanOrEqual(last + 2500 - 500);
+        expect(shared, 'never more than one spacing past the last ask').toBeLessThanOrEqual(last + SPACING_MS + 5);
+        expect(shared, 'one spacing past the last ask, less timer lateness').toBeGreaterThanOrEqual(last + SPACING_MS - 500);
     });
 
     test('a step of the wall clock during the run moves neither the slot nor its reading', async ({ page }) => {
@@ -198,12 +205,12 @@ test.describe('discogs.com: Discogs\' request limit, shared by every tab (2026-1
         expect(asks.length, 'enough asks for the step to fall before the last two').toBeGreaterThanOrEqual(3);
         expect(asks[1].skew - asks[0].skew, 'the wall clock stepped').toBeGreaterThan(2700);
         for (let i = 1; i < asks.length; i++) {
-            expect(asks[i].mono - asks[i - 1].mono, `ask ${i + 1} one spacing after the one before`).toBeGreaterThanOrEqual(2500 - 50);
+            expect(asks[i].mono - asks[i - 1].mono, `ask ${i + 1} one spacing after the one before`).toBeGreaterThanOrEqual(SPACING_MS - 50);
         }
         const last = asks[asks.length - 1].at - asks[asks.length - 1].skew;
         const shared = await page.evaluate((k) => window.GM_getValue(k, 0), SLOT_KEY);
-        expect(shared - last, 'one spacing past the last ask, on the steady clock').toBeGreaterThanOrEqual(2500 - 500);
-        expect(shared - last).toBeLessThanOrEqual(2500 + 5);
+        expect(shared - last, 'one spacing past the last ask, on the steady clock').toBeGreaterThanOrEqual(SPACING_MS - 500);
+        expect(shared - last).toBeLessThanOrEqual(SPACING_MS + 5);
     });
 
     test('a slot far in the future (a clock gone wrong) is ignored, never blocks every tab', async ({ page }) => {

@@ -306,7 +306,10 @@ test.describe('discogs.com pages (2026-10-18)', () => {
         await expect(bar.locator('.mb-seg-label.mb-button-group-label')).toHaveText(['Newest', 'Oldest', 'Then']);
         expect(await bar.locator('button[data-label^="Show "]').evaluateAll(bs => bs.map(b => b.textContent.trim().split(/\s+/).pop())))
             .toEqual(['500', '1,000', '5,000', '500', '1,000', 'All']);
-        await expect(bar.locator('button[data-label="Show the newest 5,000 releases"]')).toHaveAttribute('title', /50 requests, about 50 s with your token/);
+        // No personal token, but the baked-in app key already runs at 60 a
+        // minute (1 s/request), so the cost names no "with your token" speed-up
+        // (since 2026-12 / the app-key fallback): "about 50 s." ends the clause.
+        await expect(bar.locator('button[data-label="Show the newest 5,000 releases"]')).toHaveAttribute('title', /50 requests, about 50 s\./);
         await press(page, 'Show the newest 500 releases');
         expect(await apiLog(page)).toEqual([1, 2, 3, 4, 5].map(p => LABEL('desc', p)));
         const table = page.locator('#mb-dg-root table.tbl').first();
