@@ -1,0 +1,21 @@
+[
+  {
+    "version": "WIP.1",
+    "date": "2026-12-04",
+    "sections": [
+      {
+        "label": "🐛 Fix",
+        "items": [
+          "Discogs links and Discogs tables work again without any setup. Since December 2026 Discogs' API refuses requests that carry no login, so Discogs cards, images and tables had quietly stopped loading unless you had pasted your own Discogs token. The script now identifies itself with its own Discogs application, so everything loads again out of the box."
+        ]
+      },
+      {
+        "label": "✨ Improve",
+        "items": [
+          "If you also run majkinetor's \"Musicbrainz Toolset\" and set a Discogs token there, this script now reuses it when its own token is empty, so you only set it up once. Your own token (in Settings) still wins, and the new switch \"Reuse a Discogs token from majkinetor's scripts\" (on) turns the sharing off.",
+          "The Discogs setting's help now explains that a personal token is optional and buys you your own private request budget, since Discogs links already work with the script's own application."
+        ]
+      }
+    ]
+  }
+]

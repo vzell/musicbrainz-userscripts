@@ -2946,10 +2946,24 @@ subdomain, matched by `endsWith`), so a hover loads them from the first time.
   `_DP_SITES['www.discogs.com']` (`setting: null`, `extRoot: '#app,
   #page_content'`, the React and the older layout) limits it to the table and
   Discogs' content. See docs/claude/discogs.md.
-- **The token: `sa_pop_ext_discogs_token`** (text, default empty), read by
-  `_extDiscogsToken()` (trimmed) and sent ONLY as `Authorization: Discogs
-  token=…` to api.discogs.com — never in a URL, so `_extGet()`'s debug line
-  cannot show it. It is the first **`secret: true`** setting, a new rule
+- **The credential: `_extDiscogsHeaders()`.** Since 2026-12 api.discogs.com
+  refuses a request that carries no credentials (HTTP 401; majkinetor's #1150,
+  MetaBrainz thread 816166, probed 2026-12-04 — no auth → 401, app key → 200,
+  `scripts/probe-discogs-app-key.py`). So `_extDiscogsHeaders()` resolves an
+  `Authorization` in this order (`_extDiscogsHasCred()` reports whether any is
+  present): (1) the user's own token `sa_pop_ext_discogs_token`
+  (`_extDiscogsToken()`, trimmed) → `Discogs token=…`; (2) a token the user set
+  in majkinetor's suite, read from the page's `localStorage['mbu.discogsToken']`
+  (`_extDiscogsSharedToken()`, JSON-decoded, only on musicbrainz.org, gated by
+  `sa_discogs_reuse_majkinetor_token`) → `Discogs token=…`; (3) this script's
+  OWN registered Discogs app `_DG_APP_KEY`/`_DG_APP_SECRET` →
+  `Discogs key=…, secret=…`. A token or key goes ONLY in the header, never a
+  URL, so `_extGet()`'s debug line cannot show it. The app key+secret are an
+  installed-app identifier, deliberately embedded (NOT a `secret: true`
+  setting) — see settings-and-config.md. A 401 with none present (the app
+  constants blanked) surfaces a "Discogs now requires authentication — add a
+  token in Settings" note, not a bare "HTTP 401" (`_extApiOutcome()`).
+  `sa_pop_ext_discogs_token` is still the first **`secret: true`** setting
   (docs/claude/settings-and-config.md): left out of the config export, never
   set or blanked by an import, and shown as dots in the dialog
   (`_maskSecretSettingInputs()`, from `_injectSettingsConfigButtons()`'s
@@ -2958,8 +2972,11 @@ subdomain, matched by `endsWith`), so a hover loads them from the first time.
 **Tests.** The "readers of known sites (U3)" block of
 `tests/fixtures/popup-ext.spec.js` (which reader takes which link; each
 reader's card, window and dead case; the Wikipedia Live page past 512 KB
-with the site hidden; the token in the header only, the spacing either way,
-no console line with the token), `config-import-export.spec.js` (the token
+with the site hidden; the Discogs `Authorization` resolution — the app
+key+secret when no token is set, the user's token when it is, the shared
+`mbu.discogsToken` when the reuse setting is on and ignored when off — the
+header only and never a URL, the spacing either way, no console line with the
+token), `config-import-export.spec.js` (the token
 neither exported nor imported) and `settings-dialog.spec.js` (masked from
 both entry points). Answers are captures: `python3
 scripts/capture-ext-fixtures.py` writes `tests/fixtures/ext-*.json`

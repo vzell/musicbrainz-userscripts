@@ -784,8 +784,8 @@
         "why": "Discogs requires an identifying User-Agent (U0 X4).",
         "edits": [
             {
-                "find": "        return { 'User-Agent': _EXT_AGENT, ...(token ? { Authorization: `Discogs token=${token}` } : {}) };",
-                "replace": "        return { ...(token ? { Authorization: `Discogs token=${token}` } : {}) };"
+                "find": "        const base = { 'User-Agent': _EXT_AGENT };",
+                "replace": "        const base = {};"
             }
         ],
         "spec": "tests/fixtures/popup-ext.spec.js",
@@ -794,11 +794,11 @@
     },
     {
         "name": "U3: Discogs' API is asked as often as any other host",
-        "why": "Without a token Discogs allows 25 requests a minute (X-Discogs-Ratelimit, U0 X4): 2.5 s apart.",
+        "why": "With any credential (the app key counts) Discogs allows 60 requests a minute (X-Discogs-Ratelimit, U0 X4): 1 s apart, not 2.5.",
         "edits": [
             {
-                "find": "        if (host === 'api.discogs.com') return _extDiscogsToken() ? 1000 : 2500;\n",
-                "replace": ""
+                "find": "        if (host === 'api.discogs.com') return _extDiscogsHasCred() ? 1000 : 2500;",
+                "replace": "        if (host === 'api.discogs.com') return 2500;"
             }
         ],
         "spec": "tests/fixtures/popup-ext.spec.js",
@@ -836,8 +836,8 @@
         "why": "With a token Discogs allows 60 requests a minute (answer 3); the reader sends it as Authorization: Discogs token=….",
         "edits": [
             {
-                "find": "...(token ? { Authorization: `Discogs token=${token}` } : {})",
-                "replace": "...{}"
+                "find": "        if (token) return { ...base, Authorization: `Discogs token=${token}` };",
+                "replace": "        if (token) return { ...base };"
             }
         ],
         "spec": "tests/fixtures/popup-ext.spec.js",
@@ -1627,6 +1627,45 @@
         "spec": "tests/fixtures/popup-ext.mobile.spec.js",
         "project": "chromium-mobile",
         "grep": "a tap opens a Discogs artist",
+        "expect": "fail"
+    },
+    {
+        "name": "Discogs: no app-key fallback when no token is set",
+        "why": "Since 2026-12 Discogs refuses an unauthenticated request (#1150), so with no personal token _extDiscogsHeaders() must send the script's own app key+secret. Dropping that line leaves the request unauthenticated and the card never loads.",
+        "edits": [
+            {
+                "find": "        if (_DG_APP_KEY && _DG_APP_SECRET) return { ...base, Authorization: `Discogs key=${_DG_APP_KEY}, secret=${_DG_APP_SECRET}` };\n",
+                "replace": ""
+            }
+        ],
+        "spec": "tests/fixtures/popup-ext.spec.js",
+        "grep": "its own app key when no token is set",
+        "expect": "fail"
+    },
+    {
+        "name": "Discogs: shared majkinetor token read even when the reuse setting is off",
+        "why": "_extDiscogsSharedToken() reads mbu.discogsToken only when sa_discogs_reuse_majkinetor_token is on. Removing the gate reads another script's stored token even after the user turned sharing off.",
+        "edits": [
+            {
+                "find": "        if (Lib.settings.sa_discogs_reuse_majkinetor_token === false) return '';\n",
+                "replace": ""
+            }
+        ],
+        "spec": "tests/fixtures/popup-ext.spec.js",
+        "grep": "ignores the shared majkinetor token when the reuse setting is off",
+        "expect": "fail"
+    },
+    {
+        "name": "Discogs: the shared majkinetor token is never read",
+        "why": "When the user has no own token but set one in majkinetor's Platform Check, _extDiscogsHeaders() reuses it (one setup serves both). Dropping _extDiscogsSharedToken() from the token resolution falls through to the app key and ignores the shared token.",
+        "edits": [
+            {
+                "find": "        const token = _extDiscogsToken() || _extDiscogsSharedToken();",
+                "replace": "        const token = _extDiscogsToken();"
+            }
+        ],
+        "spec": "tests/fixtures/popup-ext.spec.js",
+        "grep": "reuses a token shared by majkinetor",
         "expect": "fail"
     }
 ]

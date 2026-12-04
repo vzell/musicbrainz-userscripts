@@ -2020,7 +2020,7 @@ test.describe('readers of known sites (U3): Wikipedia, Wikidata, Discogs', () =>
         await expect(c).toContainText('Wikidata has no item Q999999999.');
     });
 
-    test('Discogs: the API with its User-Agent, no token by default, 2.5 s apart; release, master, artist, label, a missing release', async ({ page }) => {
+    test('Discogs: the API with its User-Agent, its own app key when no token is set, 1 s apart; release, master, artist, label, a missing release', async ({ page }) => {
         await openEvent(page, {
             settings: { sa_pop_ext: true },
             responses: extAnswers('discogs-release', 'discogs-master', 'discogs-artist', 'discogs-label', 'discogs-missing'),
@@ -2035,9 +2035,12 @@ test.describe('readers of known sites (U3): Wikipedia, Wikidata, Discogs', () =>
         const log = await xhrFull(page);
         expect(log.map(r => r.url)).toEqual(['https://api.discogs.com/releases/1874253']);
         expect(log[0].headers['User-Agent'], 'Discogs requires one').toMatch(/^ShowAllEntityData\//);
-        expect(log[0].headers.Authorization, 'no token set').toBeUndefined();
+        // Since 2026-12 Discogs refuses an unauthenticated request, so with no
+        // personal token the script authenticates with its own registered app
+        // key+secret (never a token=, and the secret is present).
+        expect(log[0].headers.Authorization, 'the app key+secret, not a token').toMatch(/^Discogs key=laNovkMkgpvabXODTWzn, secret=\S+$/);
         expect(await page.evaluate(() => window.__saTest.extRateSlotWaitMs('api.discogs.com')),
-            '25 a minute without a token').toBeGreaterThan(1500);
+            '60 a minute on the app key').toBeLessThanOrEqual(1000);
 
         await page.keyboard.press('Space');
         const d = dialog(page);
@@ -2084,6 +2087,37 @@ test.describe('readers of known sites (U3): Wikipedia, Wikidata, Discogs', () =>
         expect(await page.evaluate(() => window.__saTest.extRateSlotWaitMs('api.discogs.com')), '60 a minute').toBeLessThanOrEqual(1000);
         expect(lines.some(l => l.includes('api.discogs.com/releases/1874253')), 'the debug channel was on').toBe(true);
         expect(lines.filter(l => l.includes(TOKEN)), 'the token in no console line').toEqual([]);
+    });
+
+    test('Discogs reuses a token shared by majkinetor (mbu.discogsToken) when its own is empty and the setting is on', async ({ page }) => {
+        const SHARED = 'tok-from-majkinetor-platform-check';
+        await openEvent(page, {
+            // sa_discogs_reuse_majkinetor_token defaults to true; own token empty.
+            settings: { sa_pop_ext: true },
+            responses: extAnswers('discogs-release'),
+        });
+        // majkinetor's suite stores the token JSON-encoded in page localStorage.
+        await page.evaluate((v) => window.localStorage.setItem('mbu.discogsToken', JSON.stringify(v)), SHARED);
+        await addAnnotationLinks(page, [DG.release]);
+        await ctrlHover(page, probe(page, 0));
+        await expect(card(page).locator('.mb-tt-title')).toHaveText('Born To Run');
+        const log = await xhrFull(page);
+        expect(log[0].headers.Authorization, 'the shared token, not the app key').toBe(`Discogs token=${SHARED}`);
+    });
+
+    test('Discogs ignores the shared majkinetor token when the reuse setting is off, falling through to its app key', async ({ page }) => {
+        const SHARED = 'tok-from-majkinetor-platform-check';
+        await openEvent(page, {
+            settings: { sa_pop_ext: true, sa_discogs_reuse_majkinetor_token: false },
+            responses: extAnswers('discogs-release'),
+        });
+        await page.evaluate((v) => window.localStorage.setItem('mbu.discogsToken', JSON.stringify(v)), SHARED);
+        await addAnnotationLinks(page, [DG.release]);
+        await ctrlHover(page, probe(page, 0));
+        await expect(card(page).locator('.mb-tt-title')).toHaveText('Born To Run');
+        const log = await xhrFull(page);
+        expect(log[0].headers.Authorization, 'shared token ignored → app key').toMatch(/^Discogs key=laNovkMkgpvabXODTWzn, secret=\S+$/);
+        expect(log[0].headers.Authorization, 'never the shared token').not.toContain(SHARED);
     });
 });
 
@@ -2828,7 +2862,10 @@ test.describe('the Discogs artist and label windows (2026-10-18)', () => {
         // Page 1 is Main only: nothing is complete yet, the button names the cost.
         await expect(disco.locator('.mb-dg-xh')).toHaveText(['Releases 100 so far', 'Appearances …', 'On releases …', 'On tracks …',
             'Unofficial …', 'Credits …']);
-        await expect(disco.getByRole('button', { name: 'Load the other 6,682 (67 requests, about 2 min 48 s)' })).toBeVisible();
+        // No personal token, but the baked-in app key runs at 60 a minute
+        // (one request a second), so 67 requests cost about 67 s, not the
+        // anonymous 2.5 s/request (2 min 48 s) of before 2026-12.
+        await expect(disco.getByRole('button', { name: 'Load the other 6,682 (67 requests, about 67 s)' })).toBeVisible();
         await expect(disco.locator('.mb-dg-bar i')).toHaveCount(68);
         await expect(disco.locator('[data-mb-dg-sec="a-credits"]')).toContainText('Not loaded yet: Discogs lists credits after the artist\'s own releases.');
         // Some of his Main entries are splits with others: the artist column is there.

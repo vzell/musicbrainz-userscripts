@@ -3472,13 +3472,18 @@ once and without Tampermonkey asking first:
   what is loaded; a click on a chip keeps only that format, Ctrl-click adds
   another, and past ten formats *+N more* shows the rest. A release without a
   picture keeps an empty square, so every row is as high. Every list is kept for 7 days, like the card: a later
-  window shows it without asking again (hatched in the bar). Discogs allows a
-  request every 2.5 seconds; with your own **Discogs personal access token**
-  (⚙️ Settings → 🔎 EXTERNAL LINK PREVIEWS → *Discogs personal access token*;
-  on discogs.com: Settings → Developers → *Generate new token*) it allows one
-  a second. The token is sent only to Discogs, shows as dots in the settings,
-  is never written into a saved configuration file, and loading one leaves
-  your token as it is.
+  window shows it without asking again (hatched in the bar). Since December
+  2026 Discogs' API refuses requests that carry no login, so the script now
+  identifies itself with its own Discogs application — Discogs links keep
+  working with nothing to set up, one request a second. With your own
+  **Discogs personal access token** (⚙️ Settings → 🔎 EXTERNAL LINK PREVIEWS →
+  *Discogs personal access token*; on discogs.com: Settings → Developers →
+  *Generate new token*) you get your own private budget instead of sharing the
+  script's. If you also run majkinetor's Musicbrainz Toolset and set a Discogs
+  token there, the switch *Reuse a Discogs token from majkinetor's scripts*
+  (on) lets this script reuse it when its own is empty. The token is sent only
+  to Discogs, shows as dots in the settings, is never written into a saved
+  configuration file, and loading one leaves your token as it is.
 
   **setlist.fm** (a setlist, an artist's setlists, a venue) is read through
   setlist.fm's own API, which needs a free key of your own: ⚙️ Settings → 🔎

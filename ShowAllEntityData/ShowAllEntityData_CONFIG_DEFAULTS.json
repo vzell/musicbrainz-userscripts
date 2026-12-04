@@ -3,10 +3,10 @@
     "generated_by": "scripts/dump-config-defaults.py",
     "purpose": "Generated artifact. NOTHING in the userscript reads this file. See org/config-handling.org Item 4.",
     "script_version": "9.99.1706+2026-11-26",
-    "schema_entries": 574,
+    "schema_entries": 575,
     "sections": 54,
-    "settings": 520,
-    "settings_with_default": 515,
+    "settings": 521,
+    "settings_with_default": 516,
     "settings_without_default": [
       "sa_default_hidden_columns",
       "sa_rel_other_db_classes",
@@ -15,7 +15,7 @@
       "sa_unicode_char_picker_mappings"
     ],
     "types": {
-      "checkbox": 342,
+      "checkbox": 343,
       "color_picker": 62,
       "divider": 54,
       "number": 53,
@@ -336,6 +336,7 @@
     "sa_dg_section_bands_sticky_on_touch": "Tracks view: sticky section bands on touch devices",
     "sa_dg_tip_images": "Image column: all images of a row on hover",
     "sa_dialog_save_export_autoclose_ms": "Save / Export dialog auto-close delay (ms)",
+    "sa_discogs_reuse_majkinetor_token": "Reuse a Discogs token from majkinetor's scripts",
     "sa_dp_hover_without_ctrl": "Show every preview on a plain hover (without Ctrl)",
     "sa_dp_path_label": "In the window's title, each step of the path reads",
     "sa_dp_window_read_ahead": "In the window, read a link ahead while the pointer rests on it",
@@ -857,6 +858,7 @@
     "sa_dg_section_bands_sticky_on_touch": false,
     "sa_dg_tip_images": true,
     "sa_dialog_save_export_autoclose_ms": 1800,
+    "sa_discogs_reuse_majkinetor_token": true,
     "sa_dp_hover_without_ctrl": true,
     "sa_dp_path_label": "name",
     "sa_dp_window_read_ahead": true,
