@@ -439,6 +439,56 @@ test('ISRC Scout Links "meta": data-ii-platform wins over the tip wording', asyn
     expect(yt).toBe('YouTube\nhttps://example.org/YouTube');
 });
 
+test('ISRC Scout Links "meta": a brand-new platform (Juchify) flows through with no allowlist', async ({ page }) => {
+    // Juchify (ISRC Scout #1157, 2026.12.03): a platform SAED has never seen.
+    // Its Links path is value-driven end to end — _isrcScoutLinkPlatform()
+    // returns data-ii-platform verbatim, _normalizeIsrcScoutLinksTd() stamps
+    // it into data-mb-link-platform + span.mb-ii-link-name, the 📊 "Links info
+    // - Platform" builder reads the attribute, and the entry's icon is
+    // HARVESTED from the anchor's own <svg> (p.el.querySelector('svg')), not a
+    // hardcoded map. So a never-seen platform is handled like any other with
+    // no code change (org/majkinetor.org, the Juchify item). Juchify is on two
+    // of the six tracks.
+    const tracks = {
+        [T[0]]: { isrcs: [], links: [L('Juchify'), L('Spotify')] },
+        [T[1]]: { isrcs: [], links: [L('Deezer')] },
+        [T[2]]: { isrcs: [], links: [L('Juchify')] },
+        [T[3]]: { isrcs: [], links: [] },
+        [T[4]]: { isrcs: [], links: [L('Spotify')] },
+        [T[5]]: { isrcs: [], links: [L('Deezer')] },
+    };
+    await renderTracks(page, { markup: 'meta', tracks });
+    // The two Juchify anchors carry the stamp and the hidden name span, as our
+    // own card (no ISRC Scout data-tip left).
+    const stamps = await page.evaluate(() => Array.from(
+        document.querySelectorAll('table.tbl a.ii-trk-ln[data-mb-link-platform="Juchify"]'), (a) => ({
+            name: a.querySelector('.mb-ii-link-name') ? a.querySelector('.mb-ii-link-name').textContent : null,
+            ours: a.hasAttribute('data-mb-tip'),
+            dataTip: a.hasAttribute('data-tip'),
+        })));
+    expect(stamps).toHaveLength(2);
+    expect(stamps.every((s) => s.name === 'Juchify' && s.ours && !s.dataTip)).toBe(true);
+    // The 📊 "Links info - Platform" section counts Juchify on its two rows,
+    // beside the others, and its entry shows the icon harvested from the anchor.
+    const s = await sectionsOf(page, 'Links');
+    expect(s['Links info - Platform']).toEqual({
+        '» platform: Deezer': 2, '» platform: Juchify': 2, '» platform: Spotify': 2,
+    });
+    const juchifyHasIcon = await page.evaluate(() => {
+        const it = Array.from(document.querySelectorAll('.mb-col-uniq-item'))
+            .find((i) => /» platform: Juchify/.test(i.textContent));
+        return !!(it && it.querySelector('.mb-uniq-link-platform-icon svg'));
+    });
+    expect(juchifyHasIcon).toBe(true);
+    // Ticking the Juchify 📊 entry narrows to exactly its two rows and
+    // outlines its icons (the typed-filter path over the hidden name is
+    // platform-agnostic and covered by the "Spotify" test above).
+    await tick(page, '» platform: Juchify');
+    const rows = await visibleRows(page);
+    expect(rows.map((r) => r.id)).toEqual([T[0], T[2]]);
+    rows.forEach((r) => expect(r.outlined).toEqual(['Juchify']));
+});
+
 // data-mbu-foreign (#938, upstream 9e4cdd59): every table the render builds
 // says it is ours, and an ISRC Scout that honours the mark (simulator
 // `honoursForeign`) leaves it alone when its showTrackData() wipes and
