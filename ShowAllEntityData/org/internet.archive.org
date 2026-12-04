@@ -97,6 +97,12 @@ https://archive.org/details/bs1966-05-18.sbd.hrubesh.flac16
 Collection: radionowhere, roiocollection, Folksoundomy: A Library of Sound
 #+end_example
 
+** TODO use all the space on the POH
+
+On e.g. https://musicbrainz.org/release/09ac2c81-e25f-42a6-8e3b-7fea9fbeb1a0 the "DESCRIPTION" area on the left side of
+the POH doesn't use the full popup window when the window is enlarged. The scrollable text area should stretch down to
+the full window heigth.
+
 
 ** Answer (2026-10-31, branch =feat/internet-archive=, no userscript change yet)
 
